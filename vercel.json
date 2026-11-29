@@ -15,6 +15,33 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    },
+    {
+      "source": "/(sppu-pyq-drive-2024-pattern|articles.html|marketplace.html|about.html|contact.html|privacy-policy.html|terms.html|disclaimer.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=43200, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(sitemap.xml|robots.txt|ads.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=43200, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/api/(config|banner|telegram-promo)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=1800, stale-while-revalidate=86400"
+        }
+      ]
     }
   ],
   "routes": [

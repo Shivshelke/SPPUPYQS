@@ -427,13 +427,23 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── Static files ──────────────────────────────────────────────────────────────
-app.use(express.static(path.join(__dirname, 'public')));
+// ── Static files with Edge & Browser Caching ──────────────────────────────────
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '1d',
+  setHeaders: (res, filePath) => {
+    if (/\.(css|js|png|jpg|jpeg|gif|ico|svg|woff2?|webp)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (/\.html$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
+    }
+  }
+}));
 
 // ── SEO Files ─────────────────────────────────────────────────────────────────
 app.get('/robots.txt', (req, res) => {
   const base = getSiteBaseUrl(req);
   res.type('text/plain');
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800');
   res.send(`User-agent: *
 Allow: /
 
@@ -466,6 +476,7 @@ Sitemap: ${base}/sitemap.xml`);
 // ── Google AdSense ads.txt ────────────────────────────────────────────────────
 app.get('/ads.txt', (req, res) => {
   res.type('text/plain');
+  res.set('Cache-Control', 'public, max-age=0, s-maxage=604800, stale-while-revalidate=2592000');
   res.send('google.com, pub-6906861946957043, DIRECT, f08c47fec0942fa0');
 });
 
@@ -631,7 +642,7 @@ ${cleanedUrls.map(url => `  <url>
 </urlset>`;
 
     res.header('Content-Type', 'text/xml');
-    res.header('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.header('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=86400');
     res.send(sitemap.trim());
   } catch (err) {
     console.error('Sitemap generation error:', err);
@@ -691,8 +702,10 @@ app.get('/sppu-pyq-drive-2024-pattern', ensureDbConnected, async (req, res) => {
     const directoryHtml = await generateSeoDirectory();
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.send(html);
   } catch (err) {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.sendFile(path.join(__dirname, 'public', 'sppu-pyq-drive-2024-pattern.html'));
   }
 });
@@ -961,8 +974,10 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     const directoryHtml = await generateSeoDirectory();
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
 
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.send(html);
   } catch (err) {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   }
 });
@@ -1188,6 +1203,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
         html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
       } catch(e) {}
 
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
       return res.send(html);
     }
 

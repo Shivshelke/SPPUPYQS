@@ -187,6 +187,7 @@ router.get('/config', async (req, res) => {
     if (!doc) {
       doc = await CategoryConfig.create({ key: 'years_config' });
     }
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=1800, stale-while-revalidate=86400');
     res.json(doc.years);
   } catch (e) {
     console.error('Error loading config from DB:', e);
@@ -227,6 +228,9 @@ router.get('/files', async (req, res) => {
     }
 
     const files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 });
+    if (!search) {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=1800');
+    }
     res.json(files);
   } catch (error) {
     console.error("[Files API Error]:", error);
@@ -315,6 +319,7 @@ router.get('/stats', async (req, res) => {
       byYearRaw.forEach(r => { if (r._id) byYear[r._id] = r.count; });
     }
 
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600');
     res.json({
       total: total || 0,
       totalStudents: totalStudents || 0,
@@ -624,6 +629,7 @@ User message: ${message}`;
 router.get('/banner', async (req, res) => {
   try {
     const banner = await Banner.findOne({ key: 'main_banner' });
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600');
     if (banner) {
       res.json(banner);
     } else {
@@ -642,6 +648,7 @@ router.get('/telegram-promo', async (req, res) => {
       promo = new TelegramPromo({ key: 'telegram_promo' });
       await promo.save();
     }
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600');
     res.json(promo);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch telegram promo' });
