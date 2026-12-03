@@ -9,6 +9,45 @@
     gtag("js", new Date());
     gtag("config", "G-5BT4RM7MEK");
     gtag("config", "G-7BXCSS39HX");
+
+    function filterFeSubject(subjQuery, el) {
+      document.querySelectorAll("#feSubjectChips .subj-chip").forEach(c => c.classList.remove("active"));
+      if (el) el.classList.add("active");
+      const input = document.getElementById("driveSearchInput");
+      if (input) {
+        input.value = subjQuery;
+      }
+      // Ensure FE branch is visible
+      const fePill = document.querySelector(".branch-pill[onclick*='fe']");
+      if (subjQuery) {
+        activeBranchFilter = "fe";
+        document.querySelectorAll(".branch-pill").forEach(p => p.classList.remove("active"));
+        if (fePill) fePill.classList.add("active");
+      } else {
+        activeBranchFilter = "all";
+        const allPill = document.querySelector(".branch-pill[onclick*='all']");
+        document.querySelectorAll(".branch-pill").forEach(p => p.classList.remove("active"));
+        if (allPill) allPill.classList.add("active");
+      }
+      filterDrivePapers();
+    }
+
+    function shareOnWhatsApp() {
+      const msg = "📚 SPPU 2024 Pattern Complete PYQ Drive (All Subjects, Direct PDFs): " + window.location.href;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    }
+
+    function copyDriveLink() {
+      const btn = document.getElementById("copyDriveBtn");
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "✅ Link Copied!";
+          setTimeout(() => { btn.textContent = orig; }, 2000);
+        }
+      });
+    }
+
   </script>
   <!-- Microsoft Clarity -->
   <script type="text/javascript">
@@ -1010,6 +1049,234 @@
         font-size: 1.15rem;
       }
     }
+
+    /* ── Upgraded UX: Hero Actions, Mobile Cards, View/DL Buttons, Subject Chips, FAQ ── */
+    .hero-quick-actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+    }
+    .hero-action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.2rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      transition: all 0.2s ease;
+    }
+    .hero-action-btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.12);
+    }
+    .hero-action-btn.primary {
+      background: var(--drive-accent-gradient);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.3);
+    }
+    .hero-action-btn.whatsapp {
+      background: rgba(34, 197, 94, 0.12);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #22c55e;
+    }
+    .hero-action-btn.whatsapp:hover {
+      background: rgba(34, 197, 94, 0.22);
+    }
+
+    .fe-subject-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding: 0.9rem 1.5rem;
+      background: rgba(255, 255, 255, 0.015);
+      border-bottom: 1px solid var(--border);
+    }
+    .subj-chip {
+      padding: 0.35rem 0.8rem;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .subj-chip:hover, .subj-chip.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .action-btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+    .btn-view {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.48rem 0.85rem;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text) !important;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+    .btn-view:hover {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+    }
+    .type-badge {
+      display: inline-block;
+      margin-left: 0.45rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .type-badge.micro {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .type-badge.syllabus {
+      background: rgba(168, 85, 247, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(168, 85, 247, 0.3);
+    }
+
+    .empty-search-fallback {
+      display: none;
+      text-align: center;
+      padding: 2.5rem 1.5rem;
+      background: var(--drive-card-bg);
+      border: 1px dashed rgba(99, 102, 241, 0.4);
+      border-radius: 18px;
+      margin: 2rem 0;
+    }
+    .empty-search-fallback h3 {
+      font-family: 'Syne', sans-serif;
+      margin-bottom: 0.5rem;
+    }
+    .empty-search-fallback p {
+      color: var(--text-secondary);
+      margin-bottom: 1.25rem;
+    }
+
+    /* Visible FAQ Accordion */
+    .drive-faq-section {
+      margin-top: 3.5rem;
+      background: var(--drive-card-bg);
+      border: 1px solid var(--drive-card-border);
+      border-radius: 20px;
+      padding: 2rem;
+    }
+    .drive-faq-section h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.3rem, 3vw, 1.7rem);
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 0;
+    }
+    .faq-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    .faq-item summary {
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .faq-item summary::after {
+      content: "+";
+      color: var(--accent);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    .faq-item[open] summary::after {
+      content: "−";
+    }
+    .faq-item p {
+      margin: 0.75rem 0 0;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    /* Mobile Card Layout for Tables */
+    @media (max-width: 768px) {
+      .drive-container {
+        padding: 1.25rem 0.9rem 5.5rem;
+      }
+      .drive-table thead {
+        display: none;
+      }
+      .drive-table, .drive-table tbody, .drive-table tr, .drive-table td {
+        display: block;
+        width: 100%;
+      }
+      .drive-table tr.paper-row {
+        padding: 1rem;
+        border-bottom: 1px solid var(--border);
+      }
+      .drive-table td {
+        padding: 0.2rem 0;
+        border: none;
+        text-align: left !important;
+      }
+      .drive-table td.subj-cell {
+        font-size: 1rem;
+        margin-bottom: 0.25rem;
+      }
+      .drive-table td.file-cell {
+        font-size: 0.8rem;
+        word-break: break-word;
+      }
+      .drive-table td.size-cell {
+        display: inline-block;
+        margin-right: 0.5rem;
+        font-size: 0.78rem;
+      }
+      .drive-table td:last-child {
+        margin-top: 0.75rem;
+      }
+      .action-btn-group {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        width: 100%;
+      }
+      .btn-view, .btn-dl {
+        justify-content: center;
+        padding: 0.6rem 0.8rem;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -1074,6 +1341,12 @@
         <div class="stat-pill">🎓 Syllabus: <span>2024 Pattern</span></div>
         <div class="stat-pill">⚡ Format: <span>Official High-Res PDFs</span></div>
         <div class="stat-pill">🔒 Verified: <span>Direct Cloud Downloads</span></div>
+      </div>
+          <div class="hero-quick-actions">
+        <a href="#branchFilterSticky" class="hero-action-btn primary">⬇ Browse 78 Papers</a>
+        <a href="/" class="hero-action-btn">🔍 Search All 730+ PYQs</a>
+        <button type="button" class="hero-action-btn whatsapp" onclick="shareOnWhatsApp()">📲 Share on WhatsApp</button>
+        <button type="button" class="hero-action-btn" id="copyDriveBtn" onclick="copyDriveLink()">🔗 Copy Drive Link</button>
       </div>
     </section>
 
@@ -1173,6 +1446,20 @@
         <span class="badge count-badge">52 Official Papers</span>
         <a href="/first-year-fe-engineering" class="branch-catalog-btn">Explore 10+ FE Subjects & Notes →</a>
       </div>
+            <div class="fe-subject-chips" id="feSubjectChips">
+        <button type="button" class="subj-chip active" onclick="filterFeSubject('', this)">All FE (52)</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('mathematics – i', this)">M1</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('mathematics – ii', this)">M2</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('physics', this)">Physics</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('chemistry', this)">Chemistry</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('electrical', this)">BEE</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('electronics', this)">BXE</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('mechanics', this)">Mechanics</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('graphics', this)">Graphics</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('fundamentals of programming', this)">FPL</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('programming and problem solving', this)">PPS</button>
+        <button type="button" class="subj-chip" onclick="filterFeSubject('syllabus', this)">Syllabus</button>
+      </div>
       <div class="papers-table-responsive">
         <table class="drive-table">
           <thead>
@@ -1187,14 +1474,15 @@
           <tbody>
             
             <tr class="paper-row" data-search="a syllabus 2024 pattern a syllabus 2024 pattern.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>A Syllabus 2024 pattern</strong></td>
+              <td class="subj-cell"><strong>A Syllabus 2024 pattern</strong><span class="type-badge syllabus">Syllabus</span></td>
               <td class="file-cell">A Syllabus 2024 pattern.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a7df60ec430026a293daaaf" class="btn-dl" download="A Syllabus 2024 pattern.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a7df60ec430026a293daaaf" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a7df60ec430026a293daaaf" class="btn-dl" download="A Syllabus 2024 pattern.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1204,9 +1492,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">386.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9d600dbacf9f18397d0ba5" class="btn-dl" download="images (1).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9d600dbacf9f18397d0ba5" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9d600dbacf9f18397d0ba5" class="btn-dl" download="images (1).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1216,21 +1505,23 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">258.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9d5fd2996575ee96b6be37" class="btn-dl" download="BEE Sep 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9d5fd2996575ee96b6be37" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9d5fd2996575ee96b6be37" class="btn-dl" download="BEE Sep 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="basic electrical engineering bee micro .pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electrical Engineering</strong></td>
+              <td class="subj-cell"><strong>Basic Electrical Engineering</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">BEE MICRO .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">2.1 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2adee3dc00d79ea058a8c9" class="btn-dl" download="BEE MICRO .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2adee3dc00d79ea058a8c9" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2adee3dc00d79ea058a8c9" class="btn-dl" download="BEE MICRO .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1240,9 +1531,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">137.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a29926a7f4559f2fa2143ba" class="btn-dl" download="BEE Dec - 2025 (B)_pdf.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a29926a7f4559f2fa2143ba" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a29926a7f4559f2fa2143ba" class="btn-dl" download="BEE Dec - 2025 (B)_pdf.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1252,9 +1544,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">136.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2992587f4559f2fa2143b2" class="btn-dl" download="BEE Dec - 2025 (R)_.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2992587f4559f2fa2143b2" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2992587f4559f2fa2143b2" class="btn-dl" download="BEE Dec - 2025 (R)_.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1264,9 +1557,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">179 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2992417f4559f2fa2143aa" class="btn-dl" download="BEE Jan - 2026 (B).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2992417f4559f2fa2143aa" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2992417f4559f2fa2143aa" class="btn-dl" download="BEE Jan - 2026 (B).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1276,9 +1570,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">196 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69fcd36095e2564c02215ff4" class="btn-dl" download="BEE FEB 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69fcd36095e2564c02215ff4" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69fcd36095e2564c02215ff4" class="btn-dl" download="BEE FEB 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1288,9 +1583,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">289.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ca50d2f06287134ebdd7b3" class="btn-dl" download="BEE Nov 24.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ca50d2f06287134ebdd7b3" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ca50d2f06287134ebdd7b3" class="btn-dl" download="BEE Nov 24.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1300,9 +1596,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">88.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69c9146d84feb3e225d9a66b" class="btn-dl" download="BEE April 25.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69c9146d84feb3e225d9a66b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69c9146d84feb3e225d9a66b" class="btn-dl" download="BEE April 25.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1312,9 +1609,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">259.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9d5fe2996575ee96b6be46" class="btn-dl" download="images.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9d5fe2996575ee96b6be46" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9d5fe2996575ee96b6be46" class="btn-dl" download="images.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1324,9 +1622,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">186.9 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9d5fc2996575ee96b6be2f" class="btn-dl" download="BXE Sep 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9d5fc2996575ee96b6be2f" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9d5fc2996575ee96b6be2f" class="btn-dl" download="BXE Sep 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1336,9 +1635,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">259.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a95bfa5e3f35d294c07bc5d" class="btn-dl" download="BXE AUG 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a95bfa5e3f35d294c07bc5d" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a95bfa5e3f35d294c07bc5d" class="btn-dl" download="BXE AUG 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1348,21 +1648,23 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">253.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a28f187f7908ca838b84959" class="btn-dl" download="BXE FEB 2026  .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a28f187f7908ca838b84959" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a28f187f7908ca838b84959" class="btn-dl" download="BXE FEB 2026  .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="basic electronics engineering bxe micro by synapse.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Basic Electronics Engineering</strong></td>
+              <td class="subj-cell"><strong>Basic Electronics Engineering</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">BXE MICRO BY SYNAPSE.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a28effff7908ca838b84949" class="btn-dl" download="BXE MICRO BY SYNAPSE.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a28effff7908ca838b84949" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a28effff7908ca838b84949" class="btn-dl" download="BXE MICRO BY SYNAPSE.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1372,9 +1674,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">63.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe102cd1d8199ce395a51" class="btn-dl" download="BXE SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe102cd1d8199ce395a51" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe102cd1d8199ce395a51" class="btn-dl" download="BXE SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1384,9 +1687,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">112.9 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbdac01f030911b05550af" class="btn-dl" download="F.E. BXE 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbdac01f030911b05550af" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbdac01f030911b05550af" class="btn-dl" download="F.E. BXE 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1396,9 +1700,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.8 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a298ec85ab0fe223b37035c" class="btn-dl" download="Engneering chemistry sem 2 -  2026 2  (B).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a298ec85ab0fe223b37035c" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a298ec85ab0fe223b37035c" class="btn-dl" download="Engneering chemistry sem 2 -  2026 2  (B).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1408,9 +1713,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.6 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a298eafff96bb3d03acd3be" class="btn-dl" download="EC jan -  2026 2 (R).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a298eafff96bb3d03acd3be" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a298eafff96bb3d03acd3be" class="btn-dl" download="EC jan -  2026 2 (R).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1420,9 +1726,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">291.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ca7c46569e05e9f4da03c4" class="btn-dl" download="ENGINEERING CHEMISTRY Nov 24.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ca7c46569e05e9f4da03c4" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ca7c46569e05e9f4da03c4" class="btn-dl" download="ENGINEERING CHEMISTRY Nov 24.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1432,9 +1739,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">48 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ca52d8f06287134ebdd7d4" class="btn-dl" download="ENGINEERING CHEMISTRY April 25.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ca52d8f06287134ebdd7d4" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ca52d8f06287134ebdd7d4" class="btn-dl" download="ENGINEERING CHEMISTRY April 25.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1444,9 +1752,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2995377f4559f2fa2143c9" class="btn-dl" download="EG June - 2025 2_.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2995377f4559f2fa2143c9" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2995377f4559f2fa2143c9" class="btn-dl" download="EG June - 2025 2_.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1456,9 +1765,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">380.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2993d21a907f0b913eb4a6" class="btn-dl" download="EG Dec - 2025 .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2993d21a907f0b913eb4a6" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2993d21a907f0b913eb4a6" class="btn-dl" download="EG Dec - 2025 .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1468,9 +1778,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">107.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe164cd1d8199ce395a5c" class="btn-dl" download="GRAPHICS  SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe164cd1d8199ce395a5c" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe164cd1d8199ce395a5c" class="btn-dl" download="GRAPHICS  SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1480,9 +1791,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">370.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbdb351f030911b05550b8" class="btn-dl" download="F.E.  GRA 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbdb351f030911b05550b8" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbdb351f030911b05550b8" class="btn-dl" download="F.E.  GRA 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1492,9 +1804,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">389.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a298652c85c698e0d8ddadb" class="btn-dl" download="M1 Dec - 2025 (B)1 .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a298652c85c698e0d8ddadb" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a298652c85c698e0d8ddadb" class="btn-dl" download="M1 Dec - 2025 (B)1 .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1504,9 +1817,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">354 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a29863fc85c698e0d8ddad3" class="btn-dl" download="M1 Dec - 2025 (R) 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a29863fc85c698e0d8ddad3" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a29863fc85c698e0d8ddad3" class="btn-dl" download="M1 Dec - 2025 (R) 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1516,9 +1830,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">156 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe094cd1d8199ce395a43" class="btn-dl" download="MATH 1 SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe094cd1d8199ce395a43" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe094cd1d8199ce395a43" class="btn-dl" download="MATH 1 SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1528,9 +1843,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">193.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbd9bb1f030911b0555092" class="btn-dl" download="F.E 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbd9bb1f030911b0555092" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbd9bb1f030911b0555092" class="btn-dl" download="F.E 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1540,9 +1856,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">472.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a29893e1be4d5e3fffcc9c3" class="btn-dl" download="M2 Dec - 2025 1 .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a29893e1be4d5e3fffcc9c3" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a29893e1be4d5e3fffcc9c3" class="btn-dl" download="M2 Dec - 2025 1 .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1552,9 +1869,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">100.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe21bcd1d8199ce395a6e" class="btn-dl" download="MATH 2 SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe21bcd1d8199ce395a6e" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe21bcd1d8199ce395a6e" class="btn-dl" download="MATH 2 SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1564,9 +1882,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">876.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2997dea09445d056e46236" class="btn-dl" download="EM Dec - 2025 (R)pdf.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2997dea09445d056e46236" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2997dea09445d056e46236" class="btn-dl" download="EM Dec - 2025 (R)pdf.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1576,9 +1895,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">544.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2997cca09445d056e4622e" class="btn-dl" download="EM Dec - 2025 (B)pdf.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2997cca09445d056e4622e" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2997cca09445d056e4622e" class="btn-dl" download="EM Dec - 2025 (B)pdf.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1588,9 +1908,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">345 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe19ecd1d8199ce395a62" class="btn-dl" download="MECH SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe19ecd1d8199ce395a62" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe19ecd1d8199ce395a62" class="btn-dl" download="MECH SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1600,9 +1921,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">657.5 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbdc331f030911b05550d8" class="btn-dl" download="F.E. MECH  2024 PATTERN SEM 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbdc331f030911b05550d8" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbdc331f030911b05550d8" class="btn-dl" download="F.E. MECH  2024 PATTERN SEM 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1612,9 +1934,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">334.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9d5fb1996575ee96b6be27" class="btn-dl" download="PHYSICS Sep 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9d5fb1996575ee96b6be27" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9d5fb1996575ee96b6be27" class="btn-dl" download="PHYSICS Sep 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1624,33 +1947,36 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">1.8 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a298c4e993d80e805000732" class="btn-dl" download="EP Dec - 2025 2.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a298c4e993d80e805000732" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a298c4e993d80e805000732" class="btn-dl" download="EP Dec - 2025 2.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="engineering physics most imp topicquestions physics 1.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><strong>Engineering Physics</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">MOST IMP TOPICQUESTIONS PHYSICS 1.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">66.9 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a28f280f7908ca838b84961" class="btn-dl" download="MOST IMP TOPICQUESTIONS PHYSICS 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a28f280f7908ca838b84961" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a28f280f7908ca838b84961" class="btn-dl" download="MOST IMP TOPICQUESTIONS PHYSICS 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="engineering physics phy micro.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Engineering Physics</strong></td>
+              <td class="subj-cell"><strong>Engineering Physics</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">Phy micro.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3.9 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a28f0a3f7908ca838b84951" class="btn-dl" download="Phy micro.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a28f0a3f7908ca838b84951" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a28f0a3f7908ca838b84951" class="btn-dl" download="Phy micro.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1660,9 +1986,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">7.9 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69fcd43efbd11a2ffe67b4f7" class="btn-dl" download="PHYSICS 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69fcd43efbd11a2ffe67b4f7" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69fcd43efbd11a2ffe67b4f7" class="btn-dl" download="PHYSICS 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1672,9 +1999,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">92.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ca859f139a921ba24059a5" class="btn-dl" download="phy April 25.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ca859f139a921ba24059a5" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ca859f139a921ba24059a5" class="btn-dl" download="phy April 25.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1684,9 +2012,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">296.2 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ca8531139a921ba240599a" class="btn-dl" download="phy Nov 24.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ca8531139a921ba240599a" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ca8531139a921ba240599a" class="btn-dl" download="phy Nov 24.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1696,33 +2025,36 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">192.5 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9c315635d865880d800827" class="btn-dl" download="FPL SEP 2026 SYNAPSE.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9c315635d865880d800827" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9c315635d865880d800827" class="btn-dl" download="FPL SEP 2026 SYNAPSE.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages all units wise ( fpl) micro.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">All units wise ( FPL) micro.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">3.7 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a35068dd89bc9f3cdf28177" class="btn-dl" download="All units wise ( FPL) micro.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a35068dd89bc9f3cdf28177" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a35068dd89bc9f3cdf28177" class="btn-dl" download="All units wise ( FPL) micro.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="fundamentals of programming languages fpl micro by karan june 2026 (1)_protected.pdf first year (fe) — all branches">
-              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong></td>
+              <td class="subj-cell"><strong>Fundamentals of Programming Languages</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">FPL MICRO BY KARAN JUNE 2026 (1)_protected.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">435.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a350670d89bc9f3cdf2816f" class="btn-dl" download="FPL MICRO BY KARAN JUNE 2026 (1)_protected.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a350670d89bc9f3cdf2816f" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a350670d89bc9f3cdf2816f" class="btn-dl" download="FPL MICRO BY KARAN JUNE 2026 (1)_protected.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1732,9 +2064,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">288.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a299b64c44768eb85f965f8" class="btn-dl" download="FPL Dec - 2025 (R)2.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a299b64c44768eb85f965f8" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a299b64c44768eb85f965f8" class="btn-dl" download="FPL Dec - 2025 (R)2.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1744,9 +2077,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">236.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a299b4323b8f7f8636bceed" class="btn-dl" download="FPL Dec - 2025 (B)2 (1).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a299b4323b8f7f8636bceed" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a299b4323b8f7f8636bceed" class="btn-dl" download="FPL Dec - 2025 (B)2 (1).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1756,9 +2090,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">89 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe1d2cd1d8199ce395a68" class="btn-dl" download="FPL SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe1d2cd1d8199ce395a68" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe1d2cd1d8199ce395a68" class="btn-dl" download="FPL SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1768,9 +2103,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">108.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbdc791f030911b05550e1" class="btn-dl" download="F.E. FPL 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbdc791f030911b05550e1" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbdc791f030911b05550e1" class="btn-dl" download="F.E. FPL 2024 PATTERN SEM 1.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1780,9 +2116,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">334.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9ea27add45beb126cf9ed8" class="btn-dl" download="PPS SEP 2026 .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9ea27add45beb126cf9ed8" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9ea27add45beb126cf9ed8" class="btn-dl" download="PPS SEP 2026 .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1792,9 +2129,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">4.9 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69fcd3defbd11a2ffe67b4eb" class="btn-dl" download="PPS 2026.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69fcd3defbd11a2ffe67b4eb" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69fcd3defbd11a2ffe67b4eb" class="btn-dl" download="PPS 2026.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1804,9 +2142,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">43.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69cbe24acd1d8199ce395a74" class="btn-dl" download="PPS SEM 2 April 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69cbe24acd1d8199ce395a74" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69cbe24acd1d8199ce395a74" class="btn-dl" download="PPS SEM 2 April 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1867,9 +2206,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">162.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a20fba9ac3b4fb0a8dd2d4a" class="btn-dl" download="ai 2025_compressed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a20fba9ac3b4fb0a8dd2d4a" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a20fba9ac3b4fb0a8dd2d4a" class="btn-dl" download="ai 2025_compressed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1879,9 +2219,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">115.4 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a20fbe2ac3b4fb0a8dd2d52" class="btn-dl" download="deld_compressed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a20fbe2ac3b4fb0a8dd2d52" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a20fbe2ac3b4fb0a8dd2d52" class="btn-dl" download="deld_compressed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1891,9 +2232,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">243.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a20fa47ac3b4fb0a8dd2d35" class="btn-dl" download="sppu 2025_compressed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a20fa47ac3b4fb0a8dd2d35" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a20fa47ac3b4fb0a8dd2d35" class="btn-dl" download="sppu 2025_compressed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1903,45 +2245,49 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">314.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a20fae8ac3b4fb0a8dd2d3d" class="btn-dl" download="os 2025_compressed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a20fae8ac3b4fb0a8dd2d3d" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a20fae8ac3b4fb0a8dd2d3d" class="btn-dl" download="os 2025_compressed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="project management  project management micro by synapse .pdf second year (se) — computer engineering">
-              <td class="subj-cell"><strong>Project Management</strong></td>
+              <td class="subj-cell"><strong>Project Management</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell"> Project Management MICRO BY SYNAPSE .pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">655.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a46470789e668f53f0254b4" class="btn-dl" download=" Project Management MICRO BY SYNAPSE .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a46470789e668f53f0254b4" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a46470789e668f53f0254b4" class="btn-dl" download=" Project Management MICRO BY SYNAPSE .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="uhv uhv imp second year (se) — computer engineering">
-              <td class="subj-cell"><strong>UHV</strong></td>
+              <td class="subj-cell"><strong>UHV</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">UHV IMP</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a30041eb5f92dc24f2c1df3" class="btn-dl" download="UHV IMP" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a30041eb5f92dc24f2c1df3" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a30041eb5f92dc24f2c1df3" class="btn-dl" download="UHV IMP" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="uhv uhv micro second year (se) — computer engineering">
-              <td class="subj-cell"><strong>UHV</strong></td>
+              <td class="subj-cell"><strong>UHV</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">UHV MICRO</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a30036562d60be02977930b" class="btn-dl" download="UHV MICRO" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a30036562d60be02977930b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a30036562d60be02977930b" class="btn-dl" download="UHV MICRO" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1951,9 +2297,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">107.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a20fc0fac3b4fb0a8dd2d5a" class="btn-dl" download="UHV_compressed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a20fc0fac3b4fb0a8dd2d5a" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a20fc0fac3b4fb0a8dd2d5a" class="btn-dl" download="UHV_compressed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -1993,9 +2340,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a2db9230296a80ba045c710" class="btn-dl" download="DSA.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a2db9230296a80ba045c710" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a2db9230296a80ba045c710" class="btn-dl" download="DSA.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2005,9 +2353,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">357.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a9889c1a253e4b2a6f53993" class="btn-dl" download="SE AIML DEC 2025 .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a9889c1a253e4b2a6f53993" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a9889c1a253e4b2a6f53993" class="btn-dl" download="SE AIML DEC 2025 .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2017,45 +2366,49 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">130.4 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a988b4a7c88bd273babd5ea" class="btn-dl" download="SE AIML QUESTION PAPER_removed.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a988b4a7c88bd273babd5ea" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a988b4a7c88bd273babd5ea" class="btn-dl" download="SE AIML QUESTION PAPER_removed.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="environmental studies fix evs micro by synapse second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Environmental Studies</strong></td>
+              <td class="subj-cell"><strong>Environmental Studies</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">FIX EVS MICRO BY SYNAPSE</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">PDF</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a43992eaea1ca9af77f791b" class="btn-dl" download="FIX EVS MICRO BY SYNAPSE" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a43992eaea1ca9af77f791b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a43992eaea1ca9af77f791b" class="btn-dl" download="FIX EVS MICRO BY SYNAPSE" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="environmental studies ev micro.pdf.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Environmental Studies</strong></td>
+              <td class="subj-cell"><strong>Environmental Studies</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">EV MICRO.pdf.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">694.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a4398f8aea1ca9af77f790f" class="btn-dl" download="EV MICRO.pdf.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a4398f8aea1ca9af77f790f" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a4398f8aea1ca9af77f790f" class="btn-dl" download="EV MICRO.pdf.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="internet of things (iot) iot micro by synapse.pdf second year (se) — artificial intelligence & data science / aiml">
-              <td class="subj-cell"><strong>Internet of Things (IoT)</strong></td>
+              <td class="subj-cell"><strong>Internet of Things (IoT)</strong><span class="type-badge micro">Notes / IMP</span></td>
               <td class="file-cell">IOT MICRO BY SYNAPSE.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">819.6 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a439156d4ae5011f70936e1" class="btn-dl" download="IOT MICRO BY SYNAPSE.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a439156d4ae5011f70936e1" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a439156d4ae5011f70936e1" class="btn-dl" download="IOT MICRO BY SYNAPSE.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2065,9 +2418,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">86.4 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a988a5e7c88bd273babd5cf" class="btn-dl" download="SE AIMLOOPS dec 2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a988a5e7c88bd273babd5cf" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a988a5e7c88bd273babd5cf" class="btn-dl" download="SE AIMLOOPS dec 2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2077,9 +2431,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">73.8 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a988bfca1dd64534725b9f6" class="btn-dl" download="SE AIML QUESTION PAPER_removed-2.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a988bfca1dd64534725b9f6" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a988bfca1dd64534725b9f6" class="btn-dl" download="SE AIML QUESTION PAPER_removed-2.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2089,9 +2444,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">101.3 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a988c5da1dd64534725ba03" class="btn-dl" download="SE AIML QUESTION PAPER_removed-3.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a988c5da1dd64534725ba03" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a988c5da1dd64534725ba03" class="btn-dl" download="SE AIML QUESTION PAPER_removed-3.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2148,9 +2504,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">124.7 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6aa0109c41a3558b24c6c67b" class="btn-dl" download="Building Construction and Materials .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6aa0109c41a3558b24c6c67b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6aa0109c41a3558b24c6c67b" class="btn-dl" download="Building Construction and Materials .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2160,9 +2517,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">154 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6aa0107c41a3558b24c6c66b" class="btn-dl" download="Engineering Mathematics - III .pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6aa0107c41a3558b24c6c66b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6aa0107c41a3558b24c6c66b" class="btn-dl" download="Engineering Mathematics - III .pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2172,9 +2530,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">508.4 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6aa0106041a3558b24c6c65b" class="btn-dl" download="Mechanics of Structures.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6aa0106041a3558b24c6c65b" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6aa0106041a3558b24c6c65b" class="btn-dl" download="Mechanics of Structures.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2184,9 +2543,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">170.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6aa0106e41a3558b24c6c663" class="btn-dl" download="Surveying.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6aa0106e41a3558b24c6c663" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6aa0106e41a3558b24c6c663" class="btn-dl" download="Surveying.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2196,9 +2556,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">71.5 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6aa0108841a3558b24c6c673" class="btn-dl" download="Universal Human Values and Professional Ethics.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6aa0108841a3558b24c6c673" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6aa0108841a3558b24c6c673" class="btn-dl" download="Universal Human Values and Professional Ethics.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2238,9 +2599,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">57.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6ac0a632e0624c702d9e358f" class="btn-dl" download="SE (OPEN ELECTIVE-I)QUESTION PAPER (2024 PATTERN)NOV.DEC.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6ac0a632e0624c702d9e358f" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6ac0a632e0624c702d9e358f" class="btn-dl" download="SE (OPEN ELECTIVE-I)QUESTION PAPER (2024 PATTERN)NOV.DEC.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2280,21 +2642,23 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">18.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ec38bc9288a38746c9e55e" class="btn-dl" download="May_Jun_2025.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ec38bc9288a38746c9e55e" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ec38bc9288a38746c9e55e" class="btn-dl" download="May_Jun_2025.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
             <tr class="paper-row" data-search="syllabus te (aiml) 2024 pattern.pdf third & final year (te / be)">
-              <td class="subj-cell"><strong>Syllabus</strong></td>
+              <td class="subj-cell"><strong>Syllabus</strong><span class="type-badge syllabus">Syllabus</span></td>
               <td class="file-cell">TE (AIML) 2024 Pattern.pdf</td>
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">2.5 MB</td>
               <td style="text-align:center;">
-                <a href="/api/download/6a7412a238be0a760da70ab8" class="btn-dl" download="TE (AIML) 2024 Pattern.pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/6a7412a238be0a760da70ab8" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/6a7412a238be0a760da70ab8" class="btn-dl" download="TE (AIML) 2024 Pattern.pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2304,9 +2668,10 @@
               <td><span class="pattern-tag">2024 Pattern</span></td>
               <td class="size-cell">54.1 KB</td>
               <td style="text-align:center;">
-                <a href="/api/download/69ec389d9288a38746c9e556" class="btn-dl" download="May_Jun_2023 (3).pdf" title="Direct Download PDF">
-                  ⬇ Download PDF
-                </a>
+                <div class="action-btn-group">
+                  <a href="/api/view/69ec389d9288a38746c9e556" target="_blank" rel="noopener" class="btn-view" title="Preview PDF in Browser">👁️ View</a>
+                  <a href="/api/download/69ec389d9288a38746c9e556" class="btn-dl" download="May_Jun_2023 (3).pdf" title="Direct Download PDF">⬇ PDF</a>
+                </div>
               </td>
             </tr>
             
@@ -2318,6 +2683,16 @@
     </div>
 
     
+    
+    <div id="emptySearchFallback" class="empty-search-fallback">
+      <h3>Paper not listed in the 2024 Quick Drive?</h3>
+      <p>We have <strong>730+ papers</strong> across all years &amp; branches in our main interactive catalog — or request any missing paper on Telegram!</p>
+      <div style="display:flex;justify-content:center;gap:0.85rem;flex-wrap:wrap;">
+        <a href="/" class="hero-action-btn primary">🔍 Search All 730+ Papers</a>
+        <a href="https://t.me/sppupyqs" target="_blank" rel="noopener" class="hero-action-btn">💬 Request on Telegram</a>
+      </div>
+    </div>
+
     </div>
 
     <!-- ── Call To Action Box ── -->
@@ -2329,6 +2704,24 @@
         <a href="/sppu-question-paper-2019-pattern" class="btn-dl" style="padding:0.75rem 1.8rem; font-size:0.95rem; background:rgba(255,255,255,0.06); border:1px solid var(--border);">Browse 2019 Pattern (legacy) Archive</a>
       </div>
     </div>
+
+
+    <!-- ── Frequently Asked Questions (Matches FAQPage Schema) ── -->
+    <section class="drive-faq-section">
+      <h2>Frequently Asked Questions — SPPU 2024 Pattern</h2>
+      <details class="faq-item" open>
+        <summary>How can I download SPPU 2024 Pattern Previous Year Question Papers (PYQs) for free?</summary>
+        <p>You can view or download all SPPU 2024 Pattern In-Sem and End-Sem question papers directly in PDF format from this SYNAPSE 2024 PYQ Drive without any login or Google Drive access permission issues.</p>
+      </details>
+      <details class="faq-item">
+        <summary>Which engineering branches are covered in the SPPU 2024 Pattern PYQ Drive?</summary>
+        <p>This drive covers First Year (FE All Branches), Second Year (SE) Computer Engineering, AI &amp; Data Science / AIML, Information Technology (IT), Civil Engineering, and higher year (TE/BE) syllabi and papers. For more branches &amp; 2019 legacy papers, check the full catalog.</p>
+      </details>
+      <details class="faq-item">
+        <summary>What is the passing rule for SPPU 2024 Pattern exams?</summary>
+        <p>Under the SPPU 2024 Pattern, theory subjects have 30 marks In-Sem and 70 marks End-Sem. Students must score at least 28 out of 70 in the End-Sem exam and 40 out of 100 combined to pass.</p>
+      </details>
+    </section>
 
     <!-- ── Comprehensive SPPU Engineering Directory Site Map ── -->
     <section class="sppu-directory-hub">
@@ -2529,6 +2922,10 @@
         } else {
           matchCountEl.textContent = "Showing " + visibleCount + " matching paper" + (visibleCount === 1 ? "" : "s");
         }
+      }
+      const emptyFallback = document.getElementById("emptySearchFallback");
+      if (emptyFallback) {
+        emptyFallback.style.display = visibleCount === 0 ? "block" : "none";
       }
     }
 
