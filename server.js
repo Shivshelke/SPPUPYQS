@@ -204,7 +204,13 @@ async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
   return { resolvedBranch, resolvedSubject };
 }
 
+let _seoDirectoryCache = { html: null, ts: 0 };
+const SEO_DIR_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
 async function generateSeoDirectory() {
+  if (_seoDirectoryCache.html && (Date.now() - _seoDirectoryCache.ts) < SEO_DIR_TTL_MS) {
+    return _seoDirectoryCache.html;
+  }
   try {
     const File = require('./models/File');
     const allCombinations = await File.find({ contentType: 'regular' }, 'year branch subject').lean();
@@ -294,6 +300,7 @@ async function generateSeoDirectory() {
   </details>
 </div>
 `;
+    _seoDirectoryCache = { html: directoryHtml, ts: Date.now() };
     return directoryHtml;
   } catch (dirErr) {
     console.error('Directory generation error:', dirErr);
@@ -309,8 +316,10 @@ app.get('/', ensureDbConnected, async (req, res) => {
     const directoryHtml = await generateSeoDirectory();
     html = html.replace('<div id="seo-links-directory"></div>', directoryHtml);
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.send(html);
   } catch (err) {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
   }
 });
@@ -375,6 +384,7 @@ app.get('/product.html', ensureDbConnected, async (req, res, next) => {
 `;
     html = html.replace('</head>', `${seoTags}\n</head>`);
     html = html.replace('<h1 class="p-title" id="pTitle">SPPU Engineering Study Material</h1>', `<h1 class="p-title" id="pTitle">${p.title}</h1>`);
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
     res.send(html);
   } catch (err) {
     console.error('SEO Product Error:', err);
@@ -382,15 +392,17 @@ app.get('/product.html', ensureDbConnected, async (req, res, next) => {
   }
 });
 
-// ── Dynamic LLMs.txt for AI Crawlers (Both Domains Supported) ────────────────
+// ── Dynamic LLMs.txt for AI Crawlers (All Domains Supported) ──────────────────
 app.get('/llms.txt', (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
     let content = fs.readFileSync(path.join(__dirname, 'public', 'llms.txt'), 'utf8');
     content = content.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     res.type('text/plain; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.send(content);
   } catch (e) {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.sendFile(path.join(__dirname, 'public', 'llms.txt'));
   }
 });
@@ -401,13 +413,21 @@ app.get('/llms-full.txt', (req, res) => {
     let content = fs.readFileSync(path.join(__dirname, 'public', 'llms-full.txt'), 'utf8');
     content = content.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
     res.type('text/plain; charset=utf-8');
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.send(content);
   } catch (e) {
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
     res.sendFile(path.join(__dirname, 'public', 'llms-full.txt'));
   }
 });
 
 // ── Dynamic Domain Middleware for Static HTML Files ───────────────────────────
+const PUBLIC_CACHEABLE_HTML = new Set([
+  'index.html', 'articles.html', 'marketplace.html', 'about.html',
+  'contact.html', 'privacy-policy.html', 'terms.html', 'disclaimer.html',
+  'student-login.html', 'product.html', 'offline.html', '404.html'
+]);
+
 app.use((req, res, next) => {
   if (req.method === 'GET' && (req.path.endsWith('.html') || req.path === '/index.html')) {
     const filePath = req.path.replace(/^\//, '');
@@ -418,6 +438,9 @@ app.use((req, res, next) => {
         let content = fs.readFileSync(fullPath, 'utf8');
         content = content.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
         res.type('text/html; charset=utf-8');
+        if (PUBLIC_CACHEABLE_HTML.has(filePath)) {
+          res.set('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');
+        }
         return res.send(content);
       } catch (e) {
         return next();

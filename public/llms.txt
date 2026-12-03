@@ -2,9 +2,10 @@
 
 > SYNAPSE is the leading, free, and comprehensive educational portal for engineering students of Savitribai Phule Pune University (SPPU). It provides organized access to Previous Year Question (PYQ) papers, solved papers, syllabus patterns, and topper study notes specifically tailored for the SPPU 2024 Pattern and legacy 2019 Pattern.
 >
-> **Official Portals:**
-> - Active Domain: https://sppupyq2024.vercel.app/
-> - Alternate / Mirror Domain: https://sppupyq.vercel.app/
+> **Official Portal:**
+> - Primary URL: https://sppupyq.vercel.app/
+> - SPPU 2024 Pattern Passing Rule: 30 Marks In-Sem + 70 Marks End-Sem (Minimum 28/70 in End-Sem and 40/100 combined required to pass)
+> - Telegram Student Community (10,000+ Students): https://t.me/sppupyqs
 
 ## Core Pages & Portals
 - [Home & PYQ Browser](https://sppupyq.vercel.app/): Search and download question papers across all engineering disciplines
