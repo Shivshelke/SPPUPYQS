@@ -469,7 +469,7 @@ a {
 
 .stat-num {
   display: block;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-size: 2rem;
   font-weight: 800;
   color: var(--text);
@@ -575,7 +575,7 @@ a {
 }
 
 .year-icon {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-size: 2.5rem;
   font-weight: 800;
   color: var(--accent);
@@ -583,7 +583,7 @@ a {
 }
 
 .year-label {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-size: 1.25rem;
   font-weight: 700;
   margin-bottom: .3rem;
@@ -1078,7 +1078,7 @@ a {
 }
 
 .about-card-text {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-weight: 700;
   margin-bottom: .3rem;
 }
@@ -1105,7 +1105,7 @@ a {
 }
 
 .footer-brand {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-weight: 700;
   color: var(--accent);
 }
@@ -2638,7 +2638,7 @@ a {
 }
 
 .seo-crawler-container h2 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-size: 1.8rem;
   font-weight: 700;
   margin-top: 0;
@@ -2647,7 +2647,7 @@ a {
 }
 
 .seo-crawler-container h3 {
-  font-family: 'Syne', sans-serif;
+  font-family: 'Fredoka', 'Syne', sans-serif;
   font-size: 1.25rem;
   font-weight: 600;
   margin-top: 0;
