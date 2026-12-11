@@ -124,11 +124,15 @@ router.get('/download/:id', async (req, res) => {
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
     // 1. Strict Download Gate Security Check (WhatsApp / Telegram unlock)
-    if (file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none') {
+    const isGated = file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none';
+    if (isGated) {
+      res.set('Cache-Control', 'private, no-store');
       const token = req.query.token;
       if (!verifyGateToken(file._id.toString(), token)) {
         return res.status(403).send('Forbidden: Download Gate verification required. Please go back and complete the required steps.');
       }
+    } else {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
     }
 
     // 2. Google Drive direct redirect
@@ -163,11 +167,15 @@ router.get('/view/:id', async (req, res) => {
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
     // Strict Download Gate Security Check
-    if (file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none') {
+    const isGated = file.downloadGate && file.downloadGate.enabled && file.downloadGate.type !== 'none';
+    if (isGated) {
+      res.set('Cache-Control', 'private, no-store');
       const token = req.query.token;
       if (!verifyGateToken(file._id.toString(), token)) {
         return res.status(403).send('Forbidden: Download Gate verification required. Please go back and complete the required steps.');
       }
+    } else {
+      res.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
     }
 
     // Direct redirect to view inline

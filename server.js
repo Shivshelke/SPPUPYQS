@@ -1006,18 +1006,20 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
 });
 
 // ── Catch-all Programmatic SEO Route ──────────────────────────────────────────
-app.get('*', ensureDbConnected, async (req, res) => {
+app.get('*', async (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
     const urlPath = req.path.substring(1).toLowerCase();
-    const File = require('./models/File');
-    
+
     // Programmatic SEO: Check if route matches striking-distance queries or engineering keywords
-    if (urlPath && (
+    const isStaticAssetExt = /\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|json|xml|txt|pdf|map|woff2?|ttf|php|env)$/i.test(req.path);
+    if (!isStaticAssetExt && urlPath && (
       urlPath.includes('sppu') || urlPath.includes('pyq') || urlPath.includes('pattern') || 
       urlPath.includes('engineering') || urlPath.includes('notes') || urlPath.includes('deld') || 
       urlPath.includes('dsa') || urlPath.includes('m2')
     )) {
+      await connectDB();
+      const File = require('./models/File');
       
       let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
       html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
@@ -1231,6 +1233,7 @@ app.get('*', ensureDbConnected, async (req, res) => {
     }
 
     // ── Default fallback for any unmatched routes: Real 404 (Eliminates Soft-404)
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
     if (req.path.match(/\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|json|xml|txt|pdf|map|woff2?|ttf)$/i) || req.path.startsWith('/.well-known/')) {
       return res.status(404).type('text/plain').send('404 Not Found');
     }
