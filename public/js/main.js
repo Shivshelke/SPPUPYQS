@@ -476,8 +476,16 @@ async function selectBranch(branch, yearData) {
     t.classList.toggle('active', t.textContent === branch)
   );
 
-  document.getElementById('subjectStep').style.display = 'block';
+  const subjectStep = document.getElementById('subjectStep');
+  subjectStep.style.display = 'block';
   document.getElementById('fileStep').style.display = 'none';
+
+  if (!isRouting) {
+    setTimeout(() => {
+      const y = subjectStep.getBoundingClientRect().top + window.pageYOffset - 80;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }, 80);
+  }
 
   // Show skeletons for subjects while loading
   const subjectGrid = document.getElementById('subjectGrid');
