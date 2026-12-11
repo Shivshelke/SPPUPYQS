@@ -52,7 +52,17 @@ async function loadStats() {
 
     // Sidebar Badges
     const bFeedback = document.getElementById('badge-feedback');
+    const bReviews = document.getElementById('badge-reviews');
     const bRequests = document.getElementById('badge-requests');
+
+    if (bReviews) {
+      if (stats.pendingReviews > 0) {
+        bReviews.textContent = stats.pendingReviews;
+        bReviews.style.display = 'inline-block';
+      } else {
+        bReviews.style.display = 'none';
+      }
+    }
 
     if (stats.totalFeedback > 0) {
       bFeedback.textContent = stats.totalFeedback;
@@ -94,10 +104,14 @@ document.querySelectorAll('.nav-item[data-panel]').forEach(item => {
     }
     if (panelId === 'premium') window.loadPremiumAdminFiles();
     if (panelId === 'earnings') window.loadEarningsAnalytics();
+    if (panelId === 'coupons') window.loadCouponsAdmin();
     if (panelId === 'categories') loadCatStructure();
     if (panelId === 'feedback') {
       loadFeedback();
       markFeedbackAsRead();
+    }
+    if (panelId === 'reviews') {
+      loadAdminReviews();
     }
     if (panelId === 'banner') loadBannerConfig();
     if (panelId === 'telegram-promo') loadTelegramPromoConfig();
@@ -694,33 +708,42 @@ window.currentFileTab = 'free';
 window.switchFileTab = function(tab) {
   window.currentFileTab = tab;
   const freeBtn = document.getElementById('subTabFree');
+  const pinnedBtn = document.getElementById('subTabPinned');
   const premiumBtn = document.getElementById('subTabPremium');
   const freeList = document.getElementById('adminFileList');
   const premiumList = document.getElementById('adminPremiumFileList');
 
+  const setInactive = (btn) => {
+    if (!btn) return;
+    btn.style.color = 'var(--text-secondary)';
+    btn.style.borderBottom = '2px solid transparent';
+    btn.style.fontWeight = '500';
+  };
+  const setActive = (btn) => {
+    if (!btn) return;
+    btn.style.color = 'var(--accent)';
+    btn.style.borderBottom = '2px solid var(--accent)';
+    btn.style.fontWeight = '600';
+  };
+
+  setInactive(freeBtn);
+  setInactive(pinnedBtn);
+  setInactive(premiumBtn);
+
   if (tab === 'free') {
-    freeBtn.style.color = 'var(--accent)';
-    freeBtn.style.borderBottom = '2px solid var(--accent)';
-    freeBtn.style.fontWeight = '600';
-    premiumBtn.style.color = 'var(--text-secondary)';
-    premiumBtn.style.borderBottom = '2px solid transparent';
-    premiumBtn.style.fontWeight = '500';
-    
-    freeList.style.display = 'block';
-    premiumList.style.display = 'none';
-    
+    setActive(freeBtn);
+    if (freeList) freeList.style.display = 'block';
+    if (premiumList) premiumList.style.display = 'none';
+    loadAdminFiles();
+  } else if (tab === 'pinned') {
+    setActive(pinnedBtn);
+    if (freeList) freeList.style.display = 'block';
+    if (premiumList) premiumList.style.display = 'none';
     loadAdminFiles();
   } else {
-    premiumBtn.style.color = 'var(--accent)';
-    premiumBtn.style.borderBottom = '2px solid var(--accent)';
-    premiumBtn.style.fontWeight = '600';
-    freeBtn.style.color = 'var(--text-secondary)';
-    freeBtn.style.borderBottom = '2px solid transparent';
-    freeBtn.style.fontWeight = '500';
-    
-    freeList.style.display = 'none';
-    premiumList.style.display = 'block';
-    
+    setActive(premiumBtn);
+    if (freeList) freeList.style.display = 'none';
+    if (premiumList) premiumList.style.display = 'block';
     window.loadPremiumAdminFilesForTab();
   }
 };
@@ -798,14 +821,27 @@ async function loadAdminFiles() {
   if (search) params.append('search', search);
 
   const res = await fetch(`/admin/files?${params}`);
-  const files = await res.json();
+  const allFiles = await res.json();
   const el = document.getElementById('adminFileList');
+  if (!el) return;
+
+  const totalPinned = Array.isArray(allFiles) ? allFiles.filter(f => Boolean(f.isPinned)).length : 0;
+  const pinnedBadge = document.getElementById('pinnedBadgeCount');
+  if (pinnedBadge) {
+    pinnedBadge.textContent = totalPinned;
+    pinnedBadge.style.display = totalPinned > 0 ? 'inline-flex' : 'none';
+  }
+
+  let files = Array.isArray(allFiles) ? allFiles : [];
+  if (window.currentFileTab === 'pinned') {
+    files = files.filter(f => Boolean(f.isPinned));
+  }
 
   if (!files.length) {
     el.innerHTML = `
       <div class="empty-state">
         <span class="empty-icon">📭</span>
-        No papers found. Upload some!
+        ${window.currentFileTab === 'pinned' ? 'No pinned papers found.' : 'No papers found. Upload some!'}
       </div>`;
     return;
   }
@@ -2293,6 +2329,390 @@ window.saveEditPremium = async function() {
   } finally {
     btn.disabled = false;
     btn.textContent = 'Save Changes ✨';
+  }
+};
+
+// ── Reviews Moderation ────────────────────────────────────────────────────────
+async function loadAdminReviews() {
+  const el = document.getElementById('adminReviewsList');
+  if (!el) return;
+
+  try {
+    const res = await fetch('/admin/reviews');
+    const list = await res.json();
+
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state"><span class="empty-icon">⭐</span>No reviews submitted yet.</div>';
+      return;
+    }
+
+    el.innerHTML = `
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1.25rem;">
+        ${list.map(r => {
+      const isPending = r.status !== 'approved';
+      const starsStr = '★'.repeat(r.rating || 5) + '☆'.repeat(Math.max(0, 5 - (r.rating || 5)));
+      const badgeText = isPending ? '⏳ Pending Approval' : '✅ Approved / Live';
+      const badgeStyle = isPending
+        ? 'background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.3);'
+        : 'background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);';
+
+      return `
+            <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md, 12px); padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 38px; height: 38px; border-radius: 50%; background: ${r.avatarColor || '#6366f1'}; color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.95rem;">
+                      ${(r.name || 'S').trim().charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <div style="font-weight: 700; color: var(--text); font-size: 0.95rem;">${escHtml(r.name)}</div>
+                      <div style="font-size: 0.78rem; color: var(--muted);">${escHtml(r.year || 'SE')} ${escHtml(r.branch || '')}</div>
+                    </div>
+                  </div>
+                  <span style="font-size: 0.75rem; font-weight: 600; padding: 4px 8px; border-radius: 6px; ${badgeStyle}">
+                    ${badgeText}
+                  </span>
+                </div>
+
+                <div style="margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                  <span style="color: #f59e0b; font-size: 1rem; letter-spacing: 1px;">${starsStr}</span>
+                  <span style="font-size: 0.8rem; font-weight: 600; color: var(--text-secondary);">${r.rating || 5}.0</span>
+                </div>
+
+                ${r.college ? `<div style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.5rem;">🏛️ ${escHtml(r.college)}</div>` : ''}
+
+                <div style="font-size: 0.88rem; color: var(--text); line-height: 1.5; margin-bottom: 1rem; background: var(--bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border); white-space: pre-line;">
+                  ${escHtml(r.comment)}
+                </div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 0.75rem; font-size: 0.78rem; color: var(--muted);">
+                <span>${formatDate(r.createdAt || new Date())}</span>
+                <div style="display: flex; gap: 8px;">
+                  ${isPending ? `
+                    <button class="btn-primary small" onclick="approveAdminReview('${r._id}')" style="padding: 4px 10px; font-size: 0.78rem; background: #10b981; border-color: #10b981;">
+                      ✓ Approve
+                    </button>
+                  ` : ''}
+                  <button class="btn-del small" onclick="deleteAdminReview('${r._id}')" style="padding: 4px 10px; font-size: 0.78rem;">
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+    }).join('')}
+      </div>
+    `;
+  } catch (e) {
+    el.innerHTML = '<div class="empty-state">Failed to load reviews.</div>';
+  }
+}
+
+async function approveAdminReview(id) {
+  try {
+    const res = await fetch(`/admin/reviews/${id}/approve`, { method: 'PATCH' });
+    const data = await res.json();
+    if (data.success) {
+      loadAdminReviews();
+      loadStats();
+    } else {
+      alert(data.error || 'Failed to approve review');
+    }
+  } catch (e) {
+    alert('Network error');
+  }
+}
+
+async function deleteAdminReview(id) {
+  if (!confirm('Are you sure you want to delete this review?')) return;
+  try {
+    const res = await fetch(`/admin/reviews/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      loadAdminReviews();
+      loadStats();
+    } else {
+      alert(data.error || 'Failed to delete review');
+    }
+  } catch (e) {
+    alert('Network error');
+  }
+}
+
+// ── Coupons Management ────────────────────────────────────────────────────────
+let adminCouponsCache = [];
+
+window.onCouponTypeChange = function () {
+  const type = document.getElementById('cpType').value;
+  const label = document.getElementById('cpValueLabel');
+  const input = document.getElementById('cpValue');
+  if (type === 'flat') {
+    label.innerHTML = 'Discount Amount (₹) <span class="req">*</span>';
+    input.placeholder = 'e.g. 20';
+  } else {
+    label.innerHTML = 'Discount Percentage (%) <span class="req">*</span>';
+    input.placeholder = 'e.g. 50';
+  }
+};
+
+window.onEditCouponTypeChange = function () {
+  const type = document.getElementById('editCpType').value;
+  const label = document.getElementById('editCpValueLabel');
+  label.textContent = type === 'flat' ? 'Discount Amount (₹) *' : 'Discount Percentage (%) *';
+};
+
+window.loadCouponsAdmin = async function () {
+  const container = document.getElementById('adminCouponsList');
+  if (!container) return;
+
+  try {
+    container.innerHTML = '<div class="empty-state small">Loading coupons...</div>';
+    const res = await fetch('/admin/coupons');
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      container.innerHTML = `<div class="empty-state small" style="color:#ef4444">${data.error || 'Failed to load coupons'}</div>`;
+      return;
+    }
+
+    const coupons = data.coupons || [];
+    adminCouponsCache = coupons;
+    if (!coupons.length) {
+      container.innerHTML = '<div class="empty-state small">No coupons created yet. Create your first coupon above!</div>';
+      return;
+    }
+
+    container.innerHTML = `
+      <table class="recent-table" style="width:100%; border-collapse:collapse;">
+        <thead>
+          <tr style="border-bottom: 1px solid var(--border); text-align: left; font-size: 0.85rem; color: var(--text-secondary);">
+            <th style="padding: 10px 8px;">CODE</th>
+            <th style="padding: 10px 8px;">DISCOUNT</th>
+            <th style="padding: 10px 8px;">USES</th>
+            <th style="padding: 10px 8px;">STATUS</th>
+            <th style="padding: 10px 8px; text-align: right;">ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${coupons.map(c => {
+            const isPercent = c.discountType === 'percentage';
+            const discText = isPercent ? `${c.discountValue}% OFF` : `₹${c.discountValue} OFF`;
+            const usesText = `${c.usedCount || 0} / ${c.maxUses ? c.maxUses : '∞'}`;
+            const isExpired = c.expiresAt && new Date(c.expiresAt) < new Date();
+            const statusBadge = isExpired ? '<span class="badge" style="background:rgba(239,68,68,0.15); color:#ef4444;">Expired</span>'
+              : c.isActive ? '<span class="badge" style="background:rgba(16,185,129,0.15); color:#10b981;">Active</span>'
+              : '<span class="badge" style="background:rgba(107,114,128,0.15); color:#9ca3af;">Inactive</span>';
+
+            return `
+              <tr style="border-bottom: 1px solid var(--surface2);">
+                <td style="padding: 12px 8px; font-weight: 700; color: var(--accent); letter-spacing: 0.5px;">${escHtml(c.code)}</td>
+                <td style="padding: 12px 8px;"><span class="badge" style="background:var(--surface2); color:var(--text); font-weight:600;">${discText}</span></td>
+                <td style="padding: 12px 8px; font-size: 0.9rem; color: var(--text-secondary);">${usesText}</td>
+                <td style="padding: 12px 8px;">${statusBadge}</td>
+                <td style="padding: 12px 8px; text-align: right;">
+                  <button class="btn-ghost small" onclick="window.openEditCouponModal('${c._id}')" style="margin-right: 4px;" title="Edit Coupon">
+                    ✏️ Edit
+                  </button>
+                  <button class="btn-ghost small" onclick="window.toggleCouponAdmin('${c._id}')" style="margin-right: 4px;" title="Toggle Active">
+                    ${c.isActive ? 'Disable' : 'Enable'}
+                  </button>
+                  <button class="btn-ghost small" onclick="window.deleteCouponAdmin('${c._id}')" style="color: #ef4444;" title="Delete">
+                    🗑️
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    `;
+  } catch (err) {
+    console.error('Error loading coupons:', err);
+    container.innerHTML = '<div class="empty-state small" style="color:#ef4444">Network error loading coupons</div>';
+  }
+};
+
+window.openEditCouponModal = function (id) {
+  const coupon = (adminCouponsCache || []).find(c => String(c._id) === String(id));
+  if (!coupon) return alert('Coupon details not found. Please refresh the page.');
+
+  document.getElementById('editCpId').value = coupon._id;
+  document.getElementById('editCpCode').value = coupon.code || '';
+  document.getElementById('editCpType').value = coupon.discountType || 'percentage';
+  document.getElementById('editCpValue').value = coupon.discountValue || '';
+  document.getElementById('editCpMinOrder').value = coupon.minOrderValue || 0;
+  document.getElementById('editCpMaxUses').value = coupon.maxUses || '';
+
+  let expVal = '';
+  if (coupon.expiresAt) {
+    try {
+      expVal = new Date(coupon.expiresAt).toISOString().split('T')[0];
+    } catch (_) { }
+  }
+  document.getElementById('editCpExpiry').value = expVal;
+  document.getElementById('editCpActive').checked = Boolean(coupon.isActive);
+
+  window.onEditCouponTypeChange();
+  const alertEl = document.getElementById('editCpAlert');
+  if (alertEl) alertEl.style.display = 'none';
+
+  document.getElementById('editCouponModal').style.display = 'flex';
+};
+
+window.closeEditCouponModal = function () {
+  const modal = document.getElementById('editCouponModal');
+  if (modal) modal.style.display = 'none';
+};
+
+window.saveCouponEdit = async function () {
+  const id = document.getElementById('editCpId').value;
+  const code = (document.getElementById('editCpCode').value || '').trim();
+  const discountType = document.getElementById('editCpType').value;
+  const discountValue = document.getElementById('editCpValue').value;
+  const minOrderValue = document.getElementById('editCpMinOrder').value;
+  const maxUses = document.getElementById('editCpMaxUses').value;
+  const expiresAt = document.getElementById('editCpExpiry').value;
+  const isActive = document.getElementById('editCpActive').checked;
+  const alertEl = document.getElementById('editCpAlert');
+  const btn = document.getElementById('saveCouponBtn');
+
+  if (!code || !discountValue) {
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert error';
+    alertEl.textContent = 'Please provide coupon code and discount value.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  alertEl.style.display = 'none';
+
+  try {
+    const res = await fetch(`/admin/coupons/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        discountType,
+        discountValue,
+        minOrderValue,
+        maxUses: maxUses ? Number(maxUses) : null,
+        expiresAt: expiresAt || null,
+        isActive
+      })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      alertEl.style.display = 'block';
+      alertEl.className = 'alert error';
+      alertEl.textContent = data.error || 'Failed to update coupon';
+      return;
+    }
+
+    window.closeEditCouponModal();
+    await window.loadCouponsAdmin();
+  } catch (err) {
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert error';
+    alertEl.textContent = 'Network error saving coupon.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+  }
+};
+
+window.createCouponAdmin = async function () {
+  const code = (document.getElementById('cpCode').value || '').trim();
+  const discountType = document.getElementById('cpType').value;
+  const discountValue = document.getElementById('cpValue').value;
+  const minOrderValue = document.getElementById('cpMinOrder').value;
+  const maxUses = document.getElementById('cpMaxUses').value;
+  const expiresAt = document.getElementById('cpExpiry').value;
+  const alertEl = document.getElementById('couponAlert');
+  const btn = document.getElementById('createCouponBtn');
+
+  if (!code || !discountValue) {
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert error';
+    alertEl.textContent = 'Please enter coupon code and discount value.';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+  alertEl.style.display = 'none';
+
+  try {
+    const res = await fetch('/admin/coupons', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code,
+        discountType,
+        discountValue,
+        minOrderValue,
+        maxUses: maxUses ? Number(maxUses) : null,
+        expiresAt: expiresAt || null
+      })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      alertEl.style.display = 'block';
+      alertEl.className = 'alert error';
+      alertEl.textContent = data.error || 'Failed to create coupon';
+      return;
+    }
+
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert success';
+    alertEl.textContent = `Coupon ${data.coupon.code} created successfully! 🎉`;
+
+    document.getElementById('cpCode').value = '';
+    document.getElementById('cpValue').value = '';
+    document.getElementById('cpMinOrder').value = '0';
+    document.getElementById('cpMaxUses').value = '';
+    document.getElementById('cpExpiry').value = '';
+
+    await window.loadCouponsAdmin();
+  } catch (err) {
+    alertEl.style.display = 'block';
+    alertEl.className = 'alert error';
+    alertEl.textContent = 'Network error creating coupon.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Coupon';
+  }
+};
+
+window.toggleCouponAdmin = async function (id) {
+  try {
+    const res = await fetch(`/admin/coupons/${id}/toggle`, { method: 'PATCH' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      await window.loadCouponsAdmin();
+    } else {
+      alert(data.error || 'Failed to toggle coupon');
+    }
+  } catch (err) {
+    alert('Network error toggling coupon');
+  }
+};
+
+window.deleteCouponAdmin = async function (id) {
+  if (!confirm('Are you sure you want to delete this coupon?')) return;
+  try {
+    const res = await fetch(`/admin/coupons/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      await window.loadCouponsAdmin();
+    } else {
+      alert(data.error || 'Failed to delete coupon');
+    }
+  } catch (err) {
+    alert('Network error deleting coupon');
   }
 };
 

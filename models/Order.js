@@ -7,6 +7,8 @@ const orderSchema = new mongoose.Schema({
     bundle: { type: mongoose.Schema.Types.ObjectId, ref: 'Bundle' }
   }],
   amount: { type: Number, required: true },
+  couponCode: { type: String, default: null },
+  discountAmount: { type: Number, default: 0 },
   paymentGateway: { type: String, default: 'razorpay' },
   paymentId: { type: String }, // Gateway ID
   orderId: { type: String }, // Gateway Order ID

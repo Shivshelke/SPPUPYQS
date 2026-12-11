@@ -5,6 +5,7 @@ const purchaseSchema = new mongoose.Schema({
   product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
   bundle: { type: mongoose.Schema.Types.ObjectId, ref: 'Bundle' },
   orderId: { type: String }, // Links to Order
+  couponCode: { type: String, default: null },
   purchasedAt: { type: Date, default: Date.now },
   pricePaid: { type: Number, required: true }
 });

@@ -13,6 +13,7 @@ const File = require('../models/File');
 const Product = require('../models/Product');
 const Purchase = require('../models/Purchase');
 const Feedback = require('../models/Feedback');
+const Review = require('../models/Review');
 const Student = require('../models/Student');
 const Banner = require('../models/Banner');
 const TelegramPromo = require('../models/TelegramPromo');
@@ -804,6 +805,156 @@ router.post('/telegram-promo', requireAdmin, async (req, res) => {
 
     await promo.save();
     res.json({ success: true, promo });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Reviews Moderation ────────────────────────────────────────────────────────
+router.get('/reviews', async (req, res) => {
+  try {
+    const list = await Review.find().sort({ createdAt: -1 });
+    res.json(list);
+  } catch (err) {
+    console.error('Error fetching admin reviews:', err);
+    res.json([]);
+  }
+});
+
+router.patch('/reviews/:id/approve', async (req, res) => {
+  try {
+    await Review.updateOne({ _id: req.params.id }, { $set: { status: 'approved' } });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Approve review error:', err);
+    res.status(500).json({ error: 'Failed to approve review' });
+  }
+});
+
+router.delete('/reviews/:id', async (req, res) => {
+  try {
+    await Review.deleteOne({ _id: req.params.id });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Delete review error:', err);
+    res.status(500).json({ error: 'Failed to delete review' });
+  }
+});
+
+// ── Coupon Management ─────────────────────────────────────────────────────────
+router.get('/coupons', requireAdmin, async (req, res) => {
+  try {
+    const Coupon = require('../models/Coupon');
+    const coupons = await Coupon.find().sort({ createdAt: -1 });
+    res.json({ success: true, coupons });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/coupons', requireAdmin, async (req, res) => {
+  try {
+    const Coupon = require('../models/Coupon');
+    const { code, discountType, discountValue, minOrderValue, maxDiscount, maxUses, expiresAt } = req.body;
+
+    if (!code || !code.trim()) {
+      return res.status(400).json({ error: 'Coupon code is required' });
+    }
+    const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    if (!cleanCode) {
+      return res.status(400).json({ error: 'Invalid coupon code format' });
+    }
+
+    const val = Number(discountValue);
+    if (isNaN(val) || val <= 0) {
+      return res.status(400).json({ error: 'Valid discount value is required' });
+    }
+
+    const existing = await Coupon.findOne({ code: cleanCode });
+    if (existing) {
+      return res.status(400).json({ error: `Coupon code '${cleanCode}' already exists` });
+    }
+
+    const newCoupon = await Coupon.create({
+      code: cleanCode,
+      discountType: discountType === 'flat' ? 'flat' : 'percentage',
+      discountValue: val,
+      minOrderValue: Number(minOrderValue) || 0,
+      maxDiscount: maxDiscount ? Number(maxDiscount) : null,
+      maxUses: maxUses ? Number(maxUses) : null,
+      usedCount: 0,
+      isActive: true,
+      expiresAt: expiresAt ? new Date(expiresAt) : null,
+      createdAt: new Date()
+    });
+
+    res.json({ success: true, coupon: newCoupon });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/coupons/:id', requireAdmin, async (req, res) => {
+  try {
+    const Coupon = require('../models/Coupon');
+    const { id } = req.params;
+    const coupon = await Coupon.findById(id);
+    if (!coupon) return res.status(404).json({ error: 'Coupon not found' });
+
+    const { code, discountType, discountValue, minOrderValue, maxDiscount, maxUses, expiresAt, isActive } = req.body;
+
+    if (code !== undefined) {
+      const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!cleanCode) return res.status(400).json({ error: 'Valid coupon code is required' });
+      const existing = await Coupon.findOne({ code: cleanCode, _id: { $ne: coupon._id } });
+      if (existing) {
+        return res.status(400).json({ error: `Coupon code '${cleanCode}' is already used by another coupon` });
+      }
+      coupon.code = cleanCode;
+    }
+
+    if (discountType !== undefined) {
+      coupon.discountType = discountType === 'flat' ? 'flat' : 'percentage';
+    }
+    if (discountValue !== undefined) {
+      const val = Number(discountValue);
+      if (isNaN(val) || val <= 0) {
+        return res.status(400).json({ error: 'Valid discount value is required' });
+      }
+      coupon.discountValue = val;
+    }
+    if (minOrderValue !== undefined) coupon.minOrderValue = Number(minOrderValue) || 0;
+    if (maxDiscount !== undefined) coupon.maxDiscount = maxDiscount ? Number(maxDiscount) : null;
+    if (maxUses !== undefined) coupon.maxUses = maxUses ? Number(maxUses) : null;
+    if (expiresAt !== undefined) coupon.expiresAt = expiresAt ? new Date(expiresAt) : null;
+    if (isActive !== undefined) coupon.isActive = Boolean(isActive);
+
+    await coupon.save();
+    res.json({ success: true, coupon });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.patch('/coupons/:id/toggle', requireAdmin, async (req, res) => {
+  try {
+    const Coupon = require('../models/Coupon');
+    const coupon = await Coupon.findById(req.params.id);
+    if (!coupon) return res.status(404).json({ error: 'Coupon not found' });
+
+    coupon.isActive = !coupon.isActive;
+    await coupon.save();
+    res.json({ success: true, isActive: coupon.isActive });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.delete('/coupons/:id', requireAdmin, async (req, res) => {
+  try {
+    const Coupon = require('../models/Coupon');
+    await Coupon.findByIdAndDelete(req.params.id);
+    res.json({ success: true, message: 'Coupon deleted' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

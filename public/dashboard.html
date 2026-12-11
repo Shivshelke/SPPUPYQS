@@ -45,8 +45,15 @@
       <a href="#" class="nav-item" data-panel="earnings">
         <span class="nav-icon">💰</span> Earnings
       </a>
+      <a href="#" class="nav-item" data-panel="coupons">
+        <span class="nav-icon">🎟️</span> Coupons
+      </a>
       <a href="#" class="nav-item" data-panel="feedback">
         <span class="nav-icon">💬</span> Feedback <span class="nav-badge" id="badge-feedback"
+          style="display:none"></span>
+      </a>
+      <a href="#" class="nav-item" data-panel="reviews">
+        <span class="nav-icon">⭐</span> Student Reviews <span class="nav-badge" id="badge-reviews"
           style="display:none"></span>
       </a>
       <a href="#" class="nav-item" data-panel="requests">
@@ -282,6 +289,7 @@
         </div>
         <div class="sub-tabs" style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border); width: 100%;">
           <button id="subTabFree" onclick="window.switchFileTab('free')" style="background: none; border: none; color: var(--accent); font-size: 1rem; font-weight: 600; cursor: pointer; padding: 0.5rem 1rem; border-bottom: 2px solid var(--accent);">Free Files</button>
+          <button id="subTabPinned" onclick="window.switchFileTab('pinned')" style="background: none; border: none; color: var(--text-secondary); font-size: 1rem; font-weight: 500; cursor: pointer; padding: 0.5rem 1rem; border-bottom: 2px solid transparent; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;">Pinned Files <span style="font-size: 0.85rem;">📌</span> <span id="pinnedBadgeCount" style="background: rgba(245,158,11,0.15); color: #f59e0b; border: 1px solid rgba(245,158,11,0.3); font-size: 0.72rem; padding: 1px 7px; border-radius: 9999px; font-weight: 600; display: none;">0</span></button>
           <button id="subTabPremium" onclick="window.switchFileTab('premium')" style="background: none; border: none; color: var(--text-secondary); font-size: 1rem; font-weight: 500; cursor: pointer; padding: 0.5rem 1rem; border-bottom: 2px solid transparent; transition: 0.2s;">Premium Files <span style="background: linear-gradient(90deg, #8b5cf6, #ec4899); -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 0.8rem; margin-left: 4px;">PRO</span></button>
         </div>
       </div>
@@ -510,6 +518,73 @@
       </div>
     </section>
 
+    <!-- ══ PANEL: COUPONS ══ -->
+    <section class="panel" id="panel-coupons">
+      <div class="panel-header">
+        <h2>Coupons & Promo Codes</h2>
+        <button class="btn-ghost" onclick="window.loadCouponsAdmin()">↻ Refresh</button>
+      </div>
+
+      <div class="upload-layout">
+        <!-- Create Coupon Form -->
+        <div class="upload-form-card">
+          <div class="alert" id="couponAlert" style="display:none"></div>
+          <h3 style="margin-bottom: 1.25rem; font-size: 1.1rem; color: var(--text);">Create New Coupon</h3>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Coupon Code <span class="req">*</span></label>
+              <input type="text" id="cpCode" placeholder="e.g. EXAM50" style="text-transform: uppercase;" required />
+            </div>
+            <div class="form-group">
+              <label>Discount Type <span class="req">*</span></label>
+              <select id="cpType" onchange="window.onCouponTypeChange()">
+                <option value="percentage">Percentage (% OFF)</option>
+                <option value="flat">Flat Amount (₹ OFF)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label id="cpValueLabel">Discount Percentage (%) <span class="req">*</span></label>
+              <input type="number" id="cpValue" placeholder="e.g. 50" min="1" required />
+            </div>
+            <div class="form-group">
+              <label>Min Order Value (₹)</label>
+              <input type="number" id="cpMinOrder" placeholder="0" min="0" value="0" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Max Uses (Optional)</label>
+              <input type="number" id="cpMaxUses" placeholder="Empty = Unlimited" min="1" />
+            </div>
+            <div class="form-group">
+              <label>Expiry Date (Optional)</label>
+              <input type="date" id="cpExpiry" />
+            </div>
+          </div>
+
+          <button class="btn-primary" id="createCouponBtn" onclick="window.createCouponAdmin()" style="width: 100%; margin-top: 1rem;">
+            Create Coupon
+          </button>
+        </div>
+
+        <!-- Coupons List -->
+        <div class="recent-card" style="overflow-y:auto; max-height:800px;">
+          <div class="recent-header" style="display:flex; justify-content:space-between; align-items:center;">
+            Active & Past Coupons
+            <button class="btn-ghost small" onclick="window.loadCouponsAdmin()">↻</button>
+          </div>
+          <div id="adminCouponsList">
+            <div class="empty-state small">No coupons created yet</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ══ PANEL: FEEDBACK ══ -->
     <section class="panel" id="panel-feedback">
       <div class="panel-header">
@@ -517,6 +592,19 @@
         <button class="btn-ghost" onclick="loadFeedback()">↻ Refresh</button>
       </div>
       <div id="adminFeedbackList"></div>
+    </section>
+
+    <!-- ══ PANEL: REVIEWS ══ -->
+    <section class="panel" id="panel-reviews">
+      <div class="panel-header">
+        <h2>Student Reviews Moderation</h2>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-ghost" onclick="loadAdminReviews()">↻ Refresh</button>
+        </div>
+      </div>
+      <div id="adminReviewsList">
+        <div class="empty-state">Loading reviews…</div>
+      </div>
     </section>
 
     <!-- ══ PANEL: STUDENTS ══ -->
@@ -774,6 +862,64 @@
       <div class="modal-actions" style="margin-top: 1.5rem; justify-content: flex-end; display:flex; gap:0.6rem;">
         <button class="btn-ghost" onclick="closeEditPremiumModal()">Cancel</button>
         <button class="btn-primary" id="saveEditPrmBtn" onclick="saveEditPremium()">Save Changes ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── EDIT COUPON MODAL ── -->
+  <div class="modal-overlay" id="editCouponModal" style="display:none">
+    <div class="modal" style="max-width: 540px; text-align: left; max-height: 90vh; overflow-y: auto;">
+      <h3 style="margin-top: 0; font-family:'Syne',sans-serif; color:var(--text);">Edit Coupon 🎟️</h3>
+      <input type="hidden" id="editCpId" />
+
+      <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label>Coupon Code <span class="req">*</span></label>
+          <input type="text" id="editCpCode" class="input-field" placeholder="e.g. EXAM50" style="text-transform: uppercase; width:100%; box-sizing:border-box;" required />
+        </div>
+        <div class="form-group">
+          <label>Discount Type <span class="req">*</span></label>
+          <select id="editCpType" class="input-field" style="width:100%; box-sizing:border-box;" onchange="window.onEditCouponTypeChange()">
+            <option value="percentage">Percentage (% OFF)</option>
+            <option value="flat">Flat Amount (₹ OFF)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label id="editCpValueLabel">Discount Value <span class="req">*</span></label>
+          <input type="number" id="editCpValue" class="input-field" placeholder="e.g. 50" min="1" style="width:100%; box-sizing:border-box;" required />
+        </div>
+        <div class="form-group">
+          <label>Min Order Value (₹)</label>
+          <input type="number" id="editCpMinOrder" class="input-field" placeholder="0" min="0" style="width:100%; box-sizing:border-box;" />
+        </div>
+      </div>
+
+      <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom: 1rem;">
+        <div class="form-group">
+          <label>Max Uses (Empty = Unlimited)</label>
+          <input type="number" id="editCpMaxUses" class="input-field" placeholder="Unlimited" min="1" style="width:100%; box-sizing:border-box;" />
+        </div>
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="date" id="editCpExpiry" class="input-field" style="width:100%; box-sizing:border-box;" />
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 1rem;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text); font-weight:500;">
+          <input type="checkbox" id="editCpActive" style="width:16px; height:16px; accent-color:var(--accent);" />
+          Coupon is Active
+        </label>
+      </div>
+
+      <div id="editCpAlert" class="alert" style="display:none; margin-top: 1rem;"></div>
+
+      <div class="modal-actions" style="margin-top: 1.5rem; justify-content: flex-end; display:flex; gap:0.6rem;">
+        <button class="btn-ghost" onclick="window.closeEditCouponModal()">Cancel</button>
+        <button class="btn-primary" id="saveCouponBtn" onclick="window.saveCouponEdit()">Save Changes</button>
       </div>
     </div>
   </div>

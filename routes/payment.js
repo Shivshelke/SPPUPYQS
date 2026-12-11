@@ -6,8 +6,54 @@ const { sendPurchaseEmail } = require('../utils/email');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const Purchase = require('../models/Purchase');
+const Coupon = require('../models/Coupon');
 const { requireAuth } = require('../middleware/auth');
 const https = require('https');
+
+// Helper to validate and calculate coupon discount
+async function validateCoupon(codeStr, product) {
+  if (!codeStr || typeof codeStr !== 'string') {
+    return { valid: false, error: 'Coupon code is required' };
+  }
+  const cleanCode = codeStr.trim().toUpperCase();
+  const coupon = await Coupon.findOne({ code: cleanCode });
+  if (!coupon) {
+    return { valid: false, error: 'Invalid coupon code' };
+  }
+  if (!coupon.isActive) {
+    return { valid: false, error: 'This coupon is no longer active' };
+  }
+  if (coupon.expiresAt && new Date(coupon.expiresAt) < new Date()) {
+    return { valid: false, error: 'This coupon has expired' };
+  }
+  if (coupon.maxUses && coupon.usedCount >= coupon.maxUses) {
+    return { valid: false, error: 'Coupon usage limit reached' };
+  }
+  if (coupon.minOrderValue && product.price < coupon.minOrderValue) {
+    return { valid: false, error: `Minimum order of ₹${coupon.minOrderValue} required for this coupon` };
+  }
+
+  let discount = 0;
+  if (coupon.discountType === 'percentage') {
+    discount = Math.round((product.price * coupon.discountValue) / 100);
+    if (coupon.maxDiscount && discount > coupon.maxDiscount) {
+      discount = coupon.maxDiscount;
+    }
+  } else {
+    discount = Math.round(coupon.discountValue);
+  }
+
+  if (discount > product.price) discount = product.price;
+  const finalPrice = Math.max(0, product.price - discount);
+
+  return {
+    valid: true,
+    coupon,
+    discount,
+    finalPrice,
+    code: coupon.code
+  };
+}
 
 // Get Razorpay instance
 function getRazorpay() {
@@ -19,10 +65,47 @@ function getRazorpay() {
   return new Razorpay({ key_id, key_secret });
 }
 
+// POST /api/payment/apply-coupon
+router.post('/apply-coupon', async (req, res) => {
+  try {
+    const { productId, couponCode } = req.body;
+    if (!productId || !couponCode) {
+      return res.status(400).json({ error: 'Product ID and coupon code are required' });
+    }
+
+    let product;
+    if (require('mongoose').Types.ObjectId.isValid(productId)) {
+      product = await Product.findById(productId);
+    }
+    if (!product) {
+      product = await Product.findOne({ slug: productId });
+    }
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+
+    const result = await validateCoupon(couponCode, product);
+    if (!result.valid) {
+      return res.status(400).json({ error: result.error });
+    }
+
+    res.json({
+      success: true,
+      code: result.code,
+      originalPrice: product.price,
+      discount: result.discount,
+      finalPrice: result.finalPrice,
+      discountType: result.coupon.discountType,
+      discountValue: result.coupon.discountValue
+    });
+  } catch (err) {
+    console.error('Error applying coupon:', err);
+    res.status(500).json({ error: 'Failed to apply coupon' });
+  }
+});
+
 // POST /api/payment/create-order
 router.post('/create-order', requireAuth, async (req, res) => {
   try {
-    const { productId } = req.body;
+    const { productId, couponCode } = req.body;
     if (!productId) return res.status(400).json({ error: 'Product ID is required' });
 
     let product;
@@ -40,13 +123,32 @@ router.post('/create-order', requireAuth, async (req, res) => {
       return res.status(400).json({ error: 'You have already purchased this product' });
     }
 
-    if (product.price === 0) {
+    let finalPrice = product.price;
+    let appliedCoupon = null;
+    let discountAmount = 0;
+
+    if (couponCode && couponCode.trim()) {
+      const couponRes = await validateCoupon(couponCode, product);
+      if (!couponRes.valid) {
+        return res.status(400).json({ error: couponRes.error });
+      }
+      finalPrice = couponRes.finalPrice;
+      appliedCoupon = couponRes.coupon;
+      discountAmount = couponRes.discount;
+    }
+
+    if (finalPrice === 0) {
       const newPurchase = new Purchase({
         user: req.user._id,
         product: product._id,
-        pricePaid: 0
+        pricePaid: 0,
+        couponCode: appliedCoupon ? appliedCoupon.code : null
       });
       await newPurchase.save();
+
+      if (appliedCoupon) {
+        await Coupon.updateOne({ _id: appliedCoupon._id }, { $inc: { usedCount: 1 } });
+      }
 
       // Send email receipt asynchronously
       sendPurchaseEmail(req.user.email, req.user.username, product.title, 0, newPurchase._id).catch(console.error);
@@ -66,7 +168,7 @@ router.post('/create-order', requireAuth, async (req, res) => {
 
     // Razorpay amount is in paise (multiply by 100)
     const options = {
-      amount: Math.round(product.price * 100),
+      amount: Math.round(finalPrice * 100),
       currency: 'INR',
       receipt: `rcpt_${Date.now()}_${String(req.user._id).slice(-8)}`
     };
@@ -77,7 +179,9 @@ router.post('/create-order', requireAuth, async (req, res) => {
     const newOrder = new Order({
       user: req.user._id,
       items: [{ product: product._id }],
-      amount: product.price,
+      amount: finalPrice,
+      couponCode: appliedCoupon ? appliedCoupon.code : null,
+      discountAmount: discountAmount,
       orderId: order.id,
       status: 'pending'
     });
@@ -127,9 +231,13 @@ router.post('/verify-payment', requireAuth, async (req, res) => {
             user: req.user._id,
             product: item.product._id, // Use _id since it's populated
             orderId: order.id,
+            couponCode: order.couponCode || null,
             pricePaid: order.amount
           });
           await purchase.save();
+          if (order.couponCode) {
+            Coupon.updateOne({ code: order.couponCode }, { $inc: { usedCount: 1 } }).catch(console.error);
+          }
           
           // Send email receipt asynchronously
           sendPurchaseEmail(req.user.email, req.user.username, item.product.title, order.amount, purchase._id).catch(console.error);
