@@ -781,55 +781,70 @@ function renderFileGrid(files, gridId) {
 
   grid.innerHTML = files.map((f, i) => {
     const isGdLink = f.publicId && f.publicId.startsWith('google-drive');
+    const isGated = f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none';
+    const dlIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>`;
+    const eyeIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+    const shareIcon = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`;
+
+    let previewBtn;
     let downloadBtn;
-    if (f.downloadGate && f.downloadGate.enabled && f.downloadGate.type !== 'none') {
-      downloadBtn = `<button class="btn-download" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock PDF">🔒 Unlock</button>`;
+    if (isGated) {
+      previewBtn = `<button type="button" class="btn-card-preview" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock to Preview">${eyeIcon} Preview</button>`;
+      downloadBtn = `<button type="button" class="btn-download" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock PDF">🔒 Unlock</button>`;
     } else {
+      previewBtn = `<a class="btn-card-preview" href="/api/view/${f._id}" target="_blank" rel="noopener" title="Preview PDF in Browser">${eyeIcon} Preview</a>`;
       downloadBtn = isGdLink
-        ? `<a class="btn-download" href="/api/download/${f._id}" target="_blank" title="Open PDF in Google Drive">↗ Open Link</a>`
-        : `<a class="btn-download" href="/api/download/${f._id}" download="${escHtml(f.originalName || f.subject + '.pdf')}" title="Download PDF">↓ Download</a>`;
+        ? `<a class="btn-download" href="/api/download/${f._id}" target="_blank" rel="noopener" title="Open PDF in Google Drive">${dlIcon} Open Link</a>`
+        : `<a class="btn-download" href="/api/download/${f._id}" download="${escHtml(f.originalName || f.subject + '.pdf')}" title="Download PDF">${dlIcon} Download</a>`;
     }
 
-    const shareText = encodeURIComponent(`Check out ${f.originalName} on SYNAPSE SPPU PYQ Portal! \n${window.location.origin}/api/download/${f._id}`);
-    const shareBtn = `<a class="btn-view" style="flex:0 0 auto; padding: 0.6rem; display:flex; align-items:center; justify-content:center; background: rgba(37, 211, 102, 0.1); border-color: rgba(37, 211, 102, 0.3); color: #25D366;" href="https://api.whatsapp.com/send?text=${shareText}" target="_blank" title="Share on WhatsApp">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.489-1.761-1.663-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-    </a>`;
+    const patternLabel = (f.pattern === '2019') ? '2019 PATTERN' : '2024 PATTERN';
+    const safeTitle = escHtml(f.originalName || f.subject || 'Question Paper');
+    const shareUrl = `${window.location.origin}/api/download/${f._id}`;
+    const shareBtn = `<button type="button" class="btn-card-share" onclick="sharePaperCard('${safeTitle.replace(/'/g, "\\'")}', '${shareUrl}')" title="Share Paper">${shareIcon}</button>`;
 
     const hasSolution = Boolean(f.solutionUrl && f.solutionUrl.trim());
     const solutionBtn = hasSolution
-      ? `<button type="button" class="btn-solution has-solution" onclick="handleViewSolutionClick('${escHtml(f.solutionUrl)}', '${escHtml(f.originalName)}')" title="View Solution for ${escHtml(f.originalName)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block; vertical-align:middle; margin-right:3px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>View Solution</button>`
+      ? `<button type="button" class="btn-card-solution" onclick="handleViewSolutionClick('${escHtml(f.solutionUrl)}', '${safeTitle.replace(/'/g, "\\'")}')" title="View Solution for ${safeTitle}">${eyeIcon} View Solution</button>`
       : '';
 
     const isPinned = Boolean(f.isPinned);
     const pinBadge = isPinned
-      ? `<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-bottom: 4px; display: inline-flex; align-items: center; gap: 3px; width: fit-content;">📌 Pinned</span>`
+      ? `<span class="badge" style="background: rgba(245, 158, 11, 0.14); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.7rem; font-weight: 700; padding: 0.25rem 0.55rem; border-radius: 7px;">📌 PINNED</span>`
       : '';
 
     return `
-      <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.05}s; ${isPinned ? 'border-color: rgba(245, 158, 11, 0.35); box-shadow: 0 4px 16px rgba(245, 158, 11, 0.07);' : ''}">
-        <div class="file-icon" ${isPinned ? 'style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.2);"' : ''}>📄</div>
-        <div class="file-info">
-          ${pinBadge}
-          <div class="file-name" title="${escHtml(f.originalName)}">${escHtml(f.originalName)}</div>
-          <div class="file-meta">${escHtml(f.subject)} · ${formatSize(f.size)}</div>
-          <div class="file-meta">${formatDate(f.uploadDate)}</div>
-        </div>
-        ${hasSolution ? `
-        <div class="file-actions" style="display: flex; flex-direction: column; gap: 0.35rem; align-items: stretch; min-width: 125px;">
-          <div style="display: flex; gap: 0.35rem; align-items: center;">
-            <div style="flex: 1;">${downloadBtn}</div>
-            ${shareBtn}
+      <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.04}s; ${isPinned ? 'border-color: rgba(245, 158, 11, 0.45);' : ''}">
+        <div class="file-card-top">
+          <div class="file-card-badges">
+            <span class="pdf-badge">PDF</span>
+            <span class="pattern-badge">${patternLabel}</span>
+            ${pinBadge}
           </div>
-          ${solutionBtn}
-        </div>` : `
-        <div class="file-actions">
-          <div style="flex: 1;">${downloadBtn}</div>
           ${shareBtn}
-        </div>`}
+        </div>
+        <div class="file-info">
+          <div class="file-name" title="${safeTitle}">${safeTitle}</div>
+          <div class="file-meta">${escHtml(f.subject || 'SPPU')} &bull; ${formatSize(f.size)} &bull; ${formatDate(f.uploadDate)}</div>
+        </div>
+        <div class="file-card-actions">
+          ${previewBtn}
+          ${downloadBtn}
+        </div>
+        ${solutionBtn}
       </div>
     `;
   }).join('');
 }
+
+window.sharePaperCard = function(title, url) {
+  const shareText = `Check out ${title} on SYNAPSE SPPU PYQ Portal!`;
+  if (navigator.share) {
+    navigator.share({ title, text: shareText, url }).catch(() => {});
+  } else {
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText + '\n' + url)}`, '_blank', 'noopener');
+  }
+};
 
 window.handleViewSolutionClick = async function(solutionUrl, paperName) {
   if (!solutionUrl) return;
