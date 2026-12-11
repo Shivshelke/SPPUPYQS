@@ -8,7 +8,7 @@
   ],
   "headers": [
     {
-      "source": "/(css|js|assets|img)/(.*)",
+      "source": "/(css|js|assets|img|fonts)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
