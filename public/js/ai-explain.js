@@ -84,6 +84,7 @@
   toolbar.innerHTML = `
     <button type="button" class="syn-sel-btn primary" data-ai="chatgpt" title="Explain with ChatGPT">✨ ChatGPT</button>
     <button type="button" class="syn-sel-btn" data-ai="claude" title="Explain with Claude">Claude</button>
+    <button type="button" class="syn-sel-btn" data-ai="copy" title="Copy selected text">📋 Copy</button>
     <button type="button" class="syn-sel-btn syn-sel-close" data-ai="close" title="Close">&times;</button>
   `;
   document.body.appendChild(toolbar);
@@ -171,6 +172,26 @@
       return;
     }
     if (!lastSelectedText) return;
+    if (ai === 'copy') {
+      const doFeedback = () => {
+        const orig = btn.textContent;
+        btn.textContent = '✓ Copied';
+        setTimeout(() => {
+          btn.textContent = orig;
+          hideToolbar();
+        }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastSelectedText).then(doFeedback).catch(() => {
+          document.execCommand('copy');
+          doFeedback();
+        });
+      } else {
+        document.execCommand('copy');
+        doFeedback();
+      }
+      return;
+    }
     const prompt = buildPrompt(lastSelectedText, lastContextText);
     const targetUrl = ai === 'claude'
       ? `https://claude.ai/new?q=${encodeURIComponent(prompt)}`
