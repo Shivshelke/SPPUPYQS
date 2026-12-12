@@ -646,9 +646,20 @@ a {
 }
 
 .step-hint {
-  color: var(--muted);
-  font-size: .88rem;
-  margin-bottom: 1rem;
+  font-family: 'Fredoka', 'Syne', sans-serif;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 1.5rem 0 1rem;
+  padding-left: 0.75rem;
+  border-left: 4px solid var(--accent);
+  letter-spacing: -0.01em;
+}
+
+#subjectStep {
+  margin-top: 1.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
 }
 
 /* Tag grid for branches/subjects */
