@@ -31,6 +31,19 @@
         border-color: #e2e8f0;
         box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
       }
+      @media (max-width: 768px) {
+        #synapseSelectToolbar.mobile-dock {
+          position: fixed !important;
+          top: auto !important;
+          bottom: 78px !important;
+          left: 50% !important;
+          transform: translateX(-50%) !important;
+          max-width: calc(100vw - 20px);
+          overflow-x: auto;
+          padding: 5px 6px;
+          box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+        }
+      }
       @keyframes synapsePopIn {
         from { opacity: 0; transform: translateY(4px) scale(0.97); }
         to { opacity: 1; transform: translateY(0) scale(1); }
@@ -140,6 +153,14 @@
     const containerEl = parentEl ? (parentEl.closest('p, li, td, article, section, div') || parentEl) : null;
     lastContextText = containerEl ? (containerEl.innerText || '').trim().replace(/\s+/g, ' ') : '';
 
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile) {
+      toolbar.classList.add('mobile-dock');
+      toolbar.style.display = 'flex';
+      return;
+    }
+
+    toolbar.classList.remove('mobile-dock');
     toolbar.style.display = 'flex';
     const tbRect = toolbar.getBoundingClientRect();
     const scrollX = window.scrollX || window.pageXOffset;
@@ -207,7 +228,13 @@
   });
   document.addEventListener('touchend', () => {
     clearTimeout(selTimer);
-    selTimer = setTimeout(showToolbarForSelection, 120);
+    selTimer = setTimeout(showToolbarForSelection, 150);
+  });
+  document.addEventListener('selectionchange', () => {
+    if (window.innerWidth <= 768) {
+      clearTimeout(selTimer);
+      selTimer = setTimeout(showToolbarForSelection, 220);
+    }
   });
   document.addEventListener('mousedown', (e) => {
     if (!toolbar.contains(e.target)) {
