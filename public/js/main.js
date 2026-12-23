@@ -176,11 +176,6 @@ function getSeoUrl(year, branch, subject) {
 
 // ── Init ────────────────────────────────────────────────────────────────────
 async function init() {
-  const seoCrawler = document.getElementById('seo-crawler-content');
-  if (seoCrawler) {
-    seoCrawler.style.display = 'none';
-  }
-
   // Load Stats independently
   fetch('/api/stats')
     .then(r => r.json())

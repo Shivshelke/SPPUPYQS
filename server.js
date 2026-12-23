@@ -113,7 +113,7 @@ function getSiteBaseUrl(req) {
       return `${proto}://${host}`;
     }
   }
-  return process.env.APP_URL || 'https://sppupyq2024.vercel.app';
+  return process.env.APP_URL || 'https://sppupyq.vercel.app';
 }
 
 function slugify(text) {
@@ -582,74 +582,6 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
       }
     });
 
-    // --- SEO BOOST: Inject all possible subjects for 2019 and 2024 patterns ---
-    // Since there's a catch-all route mapping to index.html, these URLs will serve the home page
-    const seoPatterns = ['2019 pattern', '2024 pattern'];
-    const seoSubjects = [
-      'engineering mathematics 1', 'engineering mathematics 2', 'engineering mathematics 3',
-      'engineering physics', 'engineering chemistry', 'basic electrical engineering',
-      'basic electronics engineering', 'programming for problem solving', 'engineering mechanics',
-      'engineering graphics', 'communication skills', 'environmental studies',
-      'indian knowledge system', 'discrete mathematics', 'data structures and algorithms',
-      'object oriented programming', 'database management systems', 'computer networks',
-      'operating systems', 'software engineering', 'theory of computation',
-      'design and analysis of algorithms', 'artificial intelligence', 'machine learning',
-      'deep learning', 'data science', 'cloud computing', 'internet of things',
-      'big data analytics', 'cyber security', 'computer graphics', 'compiler design',
-      'human computer interaction', 'distributed systems', 'mobile computing', 'devops',
-      'data mining and warehousing', 'natural language processing', 'reinforcement learning',
-      'probability and statistics', 'linear algebra', 'digital signal processing',
-      'signals and systems', 'microprocessors and microcontrollers', 'digital electronics',
-      'control systems', 'power systems', 'electrical machines', 'strength of materials',
-      'fluid mechanics', 'thermodynamics', 'manufacturing processes', 'heat transfer',
-      'structural analysis', 'transportation engineering', 'geotechnical engineering',
-      'surveying', 'robotics', 'industrial automation', 'information and cyber security',
-      'data science and big data analytics', 'web technology', 'systems programming and operating system',
-      'blockchain technology'
-    ];
-    
-    // Add generic broad search terms
-    ['sppu pyq 2024 pattern', 'sppu 2019 pattern', 
-     'sppu engineering pyq 2024 pattern', 'sppu pyq 2024 pattern computer engineering',
-     'sppu pyq 2024 pattern it engineering', 'sppu pyq 2024 pattern aids',
-     'sppu pyq 2024 pattern entc', 'sppu pyq 2024 pattern mechanical', 
-     'sppu pyq 2024 pattern civil', 'sppu pyq pdf download', 'sppu previous year question papers',
-     'sppu insem question papers', 'sppu endsem question papers', 'sppu notes pdf free download',
-     'sppu engineering notes', 'pune university engineering question papers', 
-     'sppu question paper solution', 'sppu pyq with solution', 'sppu syllabus 2024 pattern pdf',
-     'sppu syllabus 2019 pattern pdf', 'sppu exam time table', 'sppu passing marks',
-     'sppu sgpa to percentage calculator', 'sppu decote', 'sppu question paper format'].forEach(kw => {
-       urls.add(`${base}/${kw.replace(/\s+/g, '-')}`);
-    });
-
-    // Add branch specific terms
-    const seoBranches = [
-      'computer engineering', 'it engineering', 'artificial intelligence and data science', 
-      'electronics and telecommunication', 'mechanical engineering', 'civil engineering', 
-      'electrical engineering', 'robotics and automation'
-    ];
-    seoBranches.forEach(branch => {
-      seoPatterns.forEach(pattern => {
-        urls.add(`${base}/${('sppu ' + branch + ' pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${('sppu ' + pattern + ' ' + branch + ' question papers').replace(/\s+/g, '-')}`);
-      });
-    });
-
-    // Add subject specific terms with long-tail variations
-    seoPatterns.forEach(pattern => {
-      seoSubjects.forEach(sub => {
-        // Basic subject + pattern
-        urls.add(`${base}/${(sub + ' sppu pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${('sppu ' + pattern + ' ' + sub + ' pyq').replace(/\s+/g, '-')}`);
-        // Insem & Endsem specific
-        urls.add(`${base}/${(sub + ' sppu insem pyq ' + pattern).replace(/\s+/g, '-')}`);
-        urls.add(`${base}/${(sub + ' sppu endsem pyq ' + pattern).replace(/\s+/g, '-')}`);
-        // PDF & Download specific
-        urls.add(`${base}/${(sub + ' sppu question paper pdf download ' + pattern).replace(/\s+/g, '-')}`);
-      });
-    });
-    // ----------------------------------------------------------------------------------
-
     const cleanedUrls = Array.from(urls)
       .map(url => url.replace(/data-structures-algoriths/g, 'data-structures-algorithms'))
       .filter(url => !url.includes('2025-pattern') && !url.includes('sppu-2025'));
@@ -705,7 +637,10 @@ app.get('/second-year-aiml-engineering/data-structures-algoriths', (req, res) =>
   return res.redirect(301, '/second-year-aiml-engineering/data-structures-algorithms');
 });
 app.get('/sppu-2025-pattern', (req, res) => {
-  return res.redirect(301, '/sppu-pyq-2024-pattern');
+  return res.redirect(301, '/sppu-pyq-drive-2024-pattern');
+});
+app.get('/sppu-pyq-2024-pattern', (req, res) => {
+  return res.redirect(301, '/sppu-pyq-drive-2024-pattern');
 });
 app.get('/deld', (req, res) => {
   return res.redirect(301, '/second-year-computer-engineering/digital-electronics-and-logic-design');
@@ -888,19 +823,19 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
     html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
     html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
+    const canonicalUrl = `${base}${req.path}`;
     html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
     html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
+    html = html.replace(/<meta property="og:url" content="[^"]+"/g, `<meta property="og:url" content="${canonicalUrl}"`);
     html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
     html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
-    html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${base}${req.originalUrl}"`);
+    html = html.replace(/<meta property="twitter:url" content="[^"]+"/g, `<meta property="twitter:url" content="${canonicalUrl}"`);
+    html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${canonicalUrl}"`);
 
-    // Inject Breadcrumb Schema & FAQ Schema
+    // Inject Breadcrumb Schema (index.html already includes FAQPage)
     const schemaScript = `
   <script type="application/ld+json">
   ${JSON.stringify(breadcrumbSchema, null, 2)}
-  </script>
-  <script type="application/ld+json">
-  ${JSON.stringify(faqSchema, null, 2)}
   </script>
 </head>`;
     html = html.replace('</head>', schemaScript);
@@ -1011,13 +946,17 @@ app.get('*', async (req, res) => {
     const base = getSiteBaseUrl(req);
     const urlPath = req.path.substring(1).toLowerCase();
 
-    // Programmatic SEO: Check if route matches striking-distance queries or engineering keywords
+    // Curated high-value landing pages only (avoid thin/duplicate doorway pages)
     const isStaticAssetExt = /\.(png|jpg|jpeg|gif|webp|svg|ico|css|js|json|xml|txt|pdf|map|woff2?|ttf|php|env)$/i.test(req.path);
-    if (!isStaticAssetExt && urlPath && (
-      urlPath.includes('sppu') || urlPath.includes('pyq') || urlPath.includes('pattern') || 
-      urlPath.includes('engineering') || urlPath.includes('notes') || urlPath.includes('deld') || 
-      urlPath.includes('dsa') || urlPath.includes('m2')
-    )) {
+    const isCuratedLandingPage = !isStaticAssetExt && urlPath && (
+      urlPath === 'sppu-previous-year-question-paper-2024-pattern' ||
+      urlPath === 'sppu-dsa-question-paper-2024-pattern' ||
+      urlPath === 'deld-subject-in-engineering' ||
+      urlPath === 'deld-subject' ||
+      urlPath === 'sppu-m2-pyq' ||
+      urlPath === 'sppu-question-paper-2019-pattern'
+    );
+    if (isCuratedLandingPage) {
       await connectDB();
       const File = require('./models/File');
       
@@ -1197,11 +1136,14 @@ app.get('*', async (req, res) => {
       html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
       html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
       html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
+      const canonicalUrl = `${base}${req.path}`;
       html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
       html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
+      html = html.replace(/<meta property="og:url" content="[^"]+"/g, `<meta property="og:url" content="${canonicalUrl}"`);
       html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
       html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
-      html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${base}${req.originalUrl}"`);
+      html = html.replace(/<meta property="twitter:url" content="[^"]+"/g, `<meta property="twitter:url" content="${canonicalUrl}"`);
+      html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${canonicalUrl}"`);
 
       // Dynamic Hero Header replacement
       const headingToUse = customHeading || searchKeyword;

@@ -53,7 +53,7 @@
     {
       "src": "/sppu-2025-pattern",
       "status": 301,
-      "headers": { "Location": "/sppu-pyq-2024-pattern" }
+      "headers": { "Location": "/sppu-pyq-drive-2024-pattern" }
     },
     {
       "src": "/(.*)",
