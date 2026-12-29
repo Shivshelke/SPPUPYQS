@@ -591,6 +591,7 @@
     }
   </style>
   <script src="/js/theme.js" defer></script>
+  <link rel="stylesheet" href="/css/papers.css?v=1">
 </head>
 
 <body>
@@ -1292,9 +1293,19 @@
     </div>
   </div>
 
-  <script src="/js/catalog.js?v=1" defer></script>
-  <script src="/js/main.js?v=10" defer></script>
+  <script src="/js/catalog.js?v=2" defer></script>
+  <script src="/js/main.js?v=11" defer></script>
   <script src="/js/ai-explain.js?v=2" defer></script>
+  <dialog id="paperViewer" aria-label="Question paper preview">
+    <div class="pdf-controls">
+      <button data-page aria-label="Previous page">←</button>
+      <output aria-live="polite"></output>
+      <button data-page aria-label="Next page">→</button>
+      <a target="_blank" rel="noopener noreferrer">Open PDF</a>
+      <button autofocus onclick="this.closest('dialog').close()">Close</button>
+    </div>
+    <div class="pdf-stage" tabindex="0"></div>
+  </dialog>
 </body>
 
 </html>

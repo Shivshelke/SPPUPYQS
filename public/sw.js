@@ -1,7 +1,7 @@
-const CACHE_NAME = 'synapse-cache-v4';
+const CACHE_NAME = 'synapse-cache-v5';
 const ASSETS = [
   '/offline.html', '/css/style.css?v=2.5', '/js/theme.js',
-  '/js/catalog.js?v=1', '/js/main.js?v=10', '/js/ai-explain.js?v=2'
+  '/css/papers.css?v=1', '/js/catalog.js?v=2', '/js/main.js?v=11', '/js/ai-explain.js?v=2'
 ];
 
 self.addEventListener('install', event => {

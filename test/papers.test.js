@@ -20,3 +20,13 @@ test('page offsets preserve boundaries', () => {
   assert.equal(pageOffset('2'), 24);
   for (const bad of ['-1', '0', '1.2', '999999']) assert.throws(() => pageOffset(bad), RangeError);
 });
+
+test('exam and solution filters combine with pattern and keyword before pagination', () => {
+  const q = paperQuery({pattern:'2019', search:'C++', exam:'insem', solutions:'yes'});
+  assert.equal(q.pattern, '2019');
+  assert.ok(q.originalName.test('DSA_IN-SEM.pdf'));
+  assert.ok(!q.originalName.test('DSA_Endsem.pdf'));
+  assert.ok(q.solutionUrl.test('solution.pdf'));
+  assert.ok(!q.solutionUrl.test(''));
+  assert.ok(paperQuery({exam:'endsem'}).originalName.test('end sem 2025.pdf'));
+});

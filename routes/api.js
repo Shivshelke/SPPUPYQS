@@ -179,6 +179,20 @@ router.get('/view/:id', async (req, res) => {
       res.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
     }
 
+    // Only resolve an embedded Drive viewer after the same gate check as Open PDF.
+    if (req.query.viewer === '1') {
+      const source = new URL(file.url);
+      if (source.hostname === 'drive.google.com') {
+        const id = source.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] || source.searchParams.get('id');
+        if (id && /^[\w-]+$/.test(id)) {
+          const viewer = new URL('https://drive.google.com/file/d/' + id + '/preview');
+          const key = source.searchParams.get('resourcekey');
+          if (key) viewer.searchParams.set('resourcekey', key);
+          return res.json({ viewer: viewer.href });
+        }
+      }
+      return res.json({ viewer: null });
+    }
     // Direct redirect to view inline
     return res.redirect(302, file.url);
   } catch (e) {
@@ -226,7 +240,11 @@ router.get('/subjects', async (req, res) => {
 router.get('/files', async (req, res) => {
   try {
     const query = paperQuery(req.query);
-    const cursor = File.find(query).sort({ isPinned: -1, uploadDate: -1, _id: -1 });
+    const old = req.query.order === 'old';
+    const sort = old || req.query.order === 'new'
+      ? { uploadDate: old ? 1 : -1, _id: old ? 1 : -1 }
+      : { isPinned: -1, uploadDate: -1, _id: -1 };
+    const cursor = File.find(query).sort(sort);
     const paged = req.query.page !== undefined;
     if (paged) {
       cursor.select('originalName subject year branch semester pattern publicId downloadGate solutionUrl isPinned size uploadDate')

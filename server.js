@@ -193,7 +193,7 @@ async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
     }
   }
   const dbSubjectsQuery = { year };
-  if (resolvedBranch) dbSubjectsQuery.branch = resolvedBranch;
+  if (year !== 'first' && resolvedBranch) dbSubjectsQuery.branch = resolvedBranch;
   const dbSubjects = await File.distinct('subject', dbSubjectsQuery).lean();
   const allSubjects = [...new Set([...subjects, ...dbSubjects])].filter(Boolean);
 
@@ -809,28 +809,42 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     const File = require('./models/File');
     const query = { contentType: 'regular' };
     if (year) query.year = year;
-    if (branchSlug && branchSlug !== 'FE') query.branch = formattedBranch;
+    if (branchSlug && year !== 'first') query.branch = formattedBranch;
     if (subjectSlug) query.subject = formattedSubject;
 
-    files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 }).lean();
+    files = await File.find(query).select('subject pattern branch originalName').sort({ isPinned: -1, uploadDate: -1 }).lean();
   } catch (dbErr) {
     console.error('Failed to fetch files for SEO container:', dbErr);
+    return res.status(503).set('Retry-After', '60').sendFile(path.join(__dirname, 'public', 'index.html'));
   }
 
   try {
     let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
 
+    if (subjectSlug) {
+      const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      const course = year === 'first' ? 'First Year' : [formattedYear + ' Year', formattedBranch].filter(Boolean).join(' · ');
+      const patterns = [...new Set(files.map(file => file.pattern || '2024'))].sort().reverse();
+      const count = files.length + (files.length === 1 ? ' paper' : ' papers');
+      title = escape(`${formattedSubject} SPPU PYQ | ${course} | SYNAPSE`);
+      description = escape(`Browse ${formattedSubject} question papers for SPPU ${course}. ` +
+        (files.length ? `${count} available · ${patterns.join(' and ')} syllabus. Preview PDFs and filter by exam or solutions.` : 'Check back for new uploads.'));
+      if (!files.length) html = html.replace('content="index, follow"', 'content="noindex, follow"');
+      html = html.replace(/<p class="hero-sub">[^<]*<\/p>/, () => `<p class="hero-sub">${description}</p>`);
+    }
+
     // Replace Meta Tags dynamically
     html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
     html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
-    html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
+    html = html.replace(/<meta name="description"\s+content="[^"]+"/g, `<meta name="description" content="${description}"`);
     const canonicalUrl = `${base}${req.path}`;
     html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
-    html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
+    html = html.replace(/<meta property="og:description"\s+content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
     html = html.replace(/<meta property="og:url" content="[^"]+"/g, `<meta property="og:url" content="${canonicalUrl}"`);
     html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
-    html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
+    html = html.replace(/<meta property="twitter:description"\s+content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
     html = html.replace(/<meta property="twitter:url" content="[^"]+"/g, `<meta property="twitter:url" content="${canonicalUrl}"`);
     html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${canonicalUrl}"`);
 
@@ -1137,13 +1151,13 @@ app.get('*', async (req, res) => {
       // Replace Meta Tags dynamically
       html = html.replace(/<title>[^<]+<\/title>/g, `<title>${title}</title>`);
       html = html.replace(/<meta name="title" content="[^"]+"/g, `<meta name="title" content="${title}"`);
-      html = html.replace(/<meta name="description" content="[^"]+"/g, `<meta name="description" content="${description}"`);
+      html = html.replace(/<meta name="description"\s+content="[^"]+"/g, `<meta name="description" content="${description}"`);
       const canonicalUrl = `${base}${req.path}`;
       html = html.replace(/<meta property="og:title" content="[^"]+"/g, `<meta property="og:title" content="${title}"`);
-      html = html.replace(/<meta property="og:description" content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
+      html = html.replace(/<meta property="og:description"\s+content="[^"]+"/g, `<meta property="og:description" content="${description}"`);
       html = html.replace(/<meta property="og:url" content="[^"]+"/g, `<meta property="og:url" content="${canonicalUrl}"`);
       html = html.replace(/<meta property="twitter:title" content="[^"]+"/g, `<meta property="twitter:title" content="${title}"`);
-      html = html.replace(/<meta property="twitter:description" content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
+      html = html.replace(/<meta property="twitter:description"\s+content="[^"]+"/g, `<meta property="twitter:description" content="${description}"`);
       html = html.replace(/<meta property="twitter:url" content="[^"]+"/g, `<meta property="twitter:url" content="${canonicalUrl}"`);
       html = html.replace(/<link rel="canonical" href="[^"]+"/g, `<link rel="canonical" href="${canonicalUrl}"`);
 

@@ -701,7 +701,7 @@ async function selectSubject(subject, pattern) {
       </div>
     `).join('');
 
-    await loadPapers('fileGrid', params, files => {
+    await browsePapers('fileGrid', params, files => {
 
     allFiles = files;
     filterLocal(document.getElementById('localSearch')?.value || '');
@@ -791,10 +791,10 @@ function renderFileGrid(files, gridId) {
     let previewBtn;
     let downloadBtn;
     if (isGated) {
-      previewBtn = `<button type="button" class="btn-card-preview" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock to Preview">${eyeIcon} Preview</button>`;
+      previewBtn = `<button type="button" class="btn-card-preview" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}', true, ${Boolean(isGdLink)})" title="Unlock to Preview">${eyeIcon} Preview</button>`;
       downloadBtn = `<button type="button" class="btn-download" onclick="handleGatedDownload('${f._id}', '${f.downloadGate.type}', '${f.downloadGate.whatsappUrl || ''}', '${f.downloadGate.telegramUrl || ''}')" title="Unlock PDF">🔒 Unlock</button>`;
     } else {
-      previewBtn = `<a class="btn-card-preview" href="/api/view/${f._id}" target="_blank" rel="noopener" title="Preview PDF in Browser">${eyeIcon} Preview</a>`;
+      previewBtn = `<a class="btn-card-preview" href="/api/view/${f._id}" onclick="event.preventDefault(); previewPaper('${f._id}', '', ${Boolean(isGdLink)})" title="Preview PDF">${eyeIcon} Preview</a>`;
       downloadBtn = isGdLink
         ? `<a class="btn-download" href="/api/download/${f._id}" target="_blank" rel="noopener" title="Open PDF in Google Drive">${dlIcon} Open Link</a>`
         : `<a class="btn-download" href="/api/download/${f._id}" download="${escHtml(f.originalName || f.subject + '.pdf')}" title="Download PDF">${dlIcon} Download</a>`;
@@ -816,7 +816,7 @@ function renderFileGrid(files, gridId) {
       : '';
 
     return `
-      <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${i * 0.04}s; ${isPinned ? 'border-color: rgba(245, 158, 11, 0.45);' : ''}">
+      <div class="file-card fade-in-card ${isPinned ? 'pinned-file-card' : ''}" style="animation-delay: ${Math.min(i, 6) * 0.04}s; ${isPinned ? 'border-color: rgba(245, 158, 11, 0.45);' : ''}">
         <div class="file-card-top">
           <div class="file-card-badges">
             <span class="pdf-badge">PDF</span>
@@ -1011,7 +1011,7 @@ async function doGlobalSearch() {
       </div>
     `).join('');
 
-  await loadPapers('searchGrid', { search: q }, files => renderFileGrid(files, 'searchGrid'));
+  await browsePapers('searchGrid', { search: q }, files => renderFileGrid(files, 'searchGrid'));
 
 }
 
@@ -1369,7 +1369,11 @@ let activeGateFileId = null;
 let gateConfig = { type: 'none', waUrl: '', tgUrl: '' };
 let gateState = { wa: false, tg: false };
 
-function handleGatedDownload(fileId, type, waUrl, tgUrl) {
+let gatePreview = false, gateExternal = false;
+function handleGatedDownload(fileId, type, waUrl, tgUrl, preview = false, external = false) {
+  gateExternal = external;
+  gatePreview = preview;
+  document.getElementById('gateDownloadBtn').textContent = preview ? 'Preview PDF' : 'Download PDF Now';
   activeGateFileId = fileId;
   gateConfig = { type, waUrl, tgUrl };
   gateState = { wa: false, tg: false };
@@ -1449,6 +1453,11 @@ async function executeGatedDownload() {
     const res = await fetch(`/api/verify-gate/${activeGateFileId}`, { method: 'POST' });
     const data = await res.json();
     if (data.success && data.token) {
+      if (gatePreview) {
+        const id = activeGateFileId;
+        closeGateModal();
+        return previewPaper(id, data.token, gateExternal);
+      }
       window.location.href = `/api/download/${activeGateFileId}?token=${data.token}`;
       setTimeout(() => { closeGateModal(); }, 1000);
     } else {
@@ -1457,7 +1466,7 @@ async function executeGatedDownload() {
   } catch (e) {
     alert('Network error. Please try again.');
   } finally {
-    btn.textContent = 'Download PDF Now';
+    btn.textContent = gatePreview ? 'Preview PDF' : 'Download PDF Now';
     btn.disabled = false;
   }
 }
