@@ -601,7 +601,7 @@ app.get('/m2', (req, res) => {
   return res.redirect(301, '/first-year-fe-engineering/engineering-mathematics-ii');
 });
 app.get('/dsa', (req, res) => {
-  return res.redirect(301, '/second-year-computer-engineering/data-structures-and-algorithms');
+  return res.redirect(301, '/second-year-computer-engineering/data-structures-and-algorithms-2019-pattern');
 });
 
 // ── Complete SPPU PYQ Drive 2024 Pattern Route ────────────────────────────────
@@ -755,6 +755,11 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
     let html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
     html = html.replace(/https:\/\/sppupyq\.vercel\.app/g, base);
 
+    // Older bookmarks used a generic slug for the 2019 DSA course.
+    if (!files.length && req.path === '/second-year-computer-engineering/data-structures-and-algorithms' &&
+        dbSubjects.some(name => slugify(name) === 'data-structures-and-algorithms-2019-pattern')) {
+      return res.redirect(302, req.path + '-2019-pattern');
+    }
     if (!files.length) html = html.replace('content="index, follow"', 'content="noindex, follow"');
     if (subjectSlug) {
       const escape = escapeHtml;
@@ -799,14 +804,6 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       : (formattedBranch 
           ? `SPPU ${formattedBranch} <span class="accent">PYQs</span>`
           : `SPPU ${formattedYear} Year <span class="accent">PYQs</span>`);
-    
-    if (isDsa) {
-      mainHeading = `SPPU Data Structures and Algorithms (DSA) <span class="accent">PYQs</span>`;
-    } else if (isDeld) {
-      mainHeading = `SPPU Digital Electronics & Logic Design (DELD) <span class="accent">PYQs</span>`;
-    } else if (isM2) {
-      mainHeading = `SPPU Engineering Mathematics II (M2) <span class="accent">PYQs</span>`;
-    }
     
     const mainSub = formattedSubject 
       ? `Download Savitribai Phule Pune University (SPPU) Insem and Endsem question papers for ${formattedSubject} (${formattedBranch || 'First Year'}).`
