@@ -90,7 +90,7 @@ app.use(express.urlencoded({ extended: true }));
 const MongoStore = require('connect-mongo').default || require('connect-mongo');
 
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'synapse-sppu-secret-2024',
+  secret: process.env.SESSION_SECRET || require('node:crypto').randomBytes(32).toString('hex'),
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({
@@ -99,7 +99,7 @@ app.use(session({
     ttl: 24 * 60 * 60, // 1 day
     autoRemove: 'native'
   }),
-  cookie: { httpOnly: true, maxAge: 24 * 60 * 60 * 1000 }
+  cookie: { httpOnly: true, sameSite: 'lax', maxAge: 24 * 60 * 60 * 1000 }
 }));
 
 // ── SEO Directory & Dynamic Injections Helper ─────────────────────────────────
@@ -454,7 +454,9 @@ app.use((req, res, next) => {
 app.use(express.static(path.join(__dirname, 'public'), {
   maxAge: '1d',
   setHeaders: (res, filePath) => {
-    if (/\.(css|js|png|jpg|jpeg|gif|ico|svg|woff2?|webp)$/i.test(filePath)) {
+    if (filePath.endsWith('/sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    } else if (/\.(css|js|png|jpg|jpeg|gif|ico|svg|woff2?|webp)$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (/\.html$/i.test(filePath)) {
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=43200, stale-while-revalidate=604800');

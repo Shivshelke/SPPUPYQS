@@ -15,7 +15,7 @@ if ('serviceWorker' in navigator) {
 // ── PWA Install Popup ─────────────────────────────────────────────────────────
 const PWA_DISMISSED_KEY = 'synapse_pwa_dismissed';
 const PWA_DISMISS_DAYS = 7;   // show again after 7 days
-const PWA_SHOW_DELAY = 3000; // 3 sec after page load
+const PWA_SHOW_DELAY = 30000; // Avoid interrupting initial browsing
 const PWA_AUTO_HIDE = 8000; // auto-hide after 8 sec
 
 let pwaAutoHideTimer = null;
@@ -29,7 +29,7 @@ function canShowPwaPopup() {
 }
 
 function showPwaPopup() {
-  if (!canShowPwaPopup()) return;
+  if (location.pathname !== '/' || document.activeElement?.matches('input, textarea') || !canShowPwaPopup()) return;
   const popup = document.getElementById('pwaPopup');
   if (!popup) return;
 
@@ -127,7 +127,6 @@ function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-
 let CONFIG = {};
 let currentYear = null;
 let currentBranch = null;
@@ -180,7 +179,9 @@ async function init() {
   fetch('/api/stats')
     .then(r => r.json())
     .then(stats => {
-      if (document.getElementById('statTotal') && stats.total) {
+      if (Number.isFinite(stats.total) && document.getElementById('chatPaperCount'))
+        document.getElementById('chatPaperCount').textContent = stats.total + ' SPPU papers';
+      if (document.getElementById('statTotal') && Number.isFinite(stats.total)) {
         document.getElementById('statTotal').textContent = stats.total;
       }
       const formatPaperCount = (cnt) => {
@@ -314,12 +315,12 @@ async function handleUrlRouting() {
           let resolvedSubject = CONFIG.first?.subjects?.find(s => slugify(s) === subjectSlug);
           if (!resolvedSubject) {
             try {
-              const res = await fetch(`/api/files?year=first`);
-              const files = await res.json();
+              const files = await subjectList({ year: 'first' });
+
               resolvedSubject = files.map(f => f.subject).find(s => slugify(s) === subjectSlug);
             } catch (e) { console.error(e); }
           }
-          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug));
+          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug), selectedPattern());
         }
       } else if (branchSlug) {
         const resolvedBranch = CONFIG[year]?.branches?.find(b => slugify(b) === branchSlug) || decodeURIComponent(branchSlug);
@@ -350,12 +351,12 @@ async function handleUrlRouting() {
 
           if (!resolvedSubject) {
             try {
-              const res = await fetch(`/api/files?year=${year}&branch=${encodeURIComponent(resolvedBranch)}`);
-              const files = await res.json();
+              const files = await subjectList({ year, branch: resolvedBranch });
+
               resolvedSubject = files.map(f => f.subject).find(s => slugify(s) === subjectSlug);
             } catch (e) { console.error(e); }
           }
-          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug));
+          await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug), selectedPattern());
         }
       }
     }
@@ -449,7 +450,7 @@ function selectYear(year) {
     buildSubjectTags(yearData.subjects);
   } else {
     yearData.branches.forEach(branch => {
-      const tag = document.createElement('div');
+      const tag = document.createElement('button');
       tag.className = 'tag';
       tag.textContent = branch;
       tag.onclick = () => selectBranch(branch, yearData);
@@ -491,8 +492,16 @@ async function selectBranch(branch, yearData) {
   }
 
   // For 2nd+ year: fetch subjects that actually have files for this branch/year
-  const res = await fetch(`/api/files?year=${currentYear}&branch=${encodeURIComponent(branch)}`);
-  const files = await res.json();
+  const year = currentYear;
+  let files;
+  try {
+    files = await subjectList({ year, branch });
+  } catch (error) {
+    if (year === currentYear && branch === currentBranch)
+      showPaperError(subjectGrid, error, () => selectBranch(branch, yearData));
+    return;
+  }
+  if (year !== currentYear || branch !== currentBranch) return;
 
   // Collect unique subjects with files
   const subjectsWithFiles = [...new Set(files.map(f => f.subject))];
@@ -542,10 +551,8 @@ async function selectBranch(branch, yearData) {
         subjectsByPattern[patName] = [];
       }
       if (!subjectsByPattern[patName].includes(f.subject)) {
-        const otherPat = (patName === '2019 Pattern') ? '2024 Pattern' : '2019 Pattern';
-        if (!subjectsByPattern[otherPat] || !subjectsByPattern[otherPat].includes(f.subject)) {
-          subjectsByPattern[patName].push(f.subject);
-        }
+        subjectsByPattern[patName].push(f.subject);
+
       }
     });
 
@@ -568,7 +575,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
       return;
     }
     subjects.forEach(subject => {
-      const tag = document.createElement('div');
+      const tag = document.createElement('button');
       tag.className = 'tag';
       tag.textContent = subject;
       tag.onclick = () => selectSubject(subject);
@@ -609,7 +616,7 @@ function buildSubjectTags(subjects, isGrouped = false) {
       tagsContainer.style.gap = '0.6rem';
 
       list.forEach(subject => {
-        const tag = document.createElement('div');
+        const tag = document.createElement('button');
         tag.className = 'tag';
         tag.textContent = subject;
         tag.onclick = () => selectSubject(subject, patternName.split(' ')[0]);
@@ -629,17 +636,21 @@ function buildSubjectTags(subjects, isGrouped = false) {
     };
 
     availablePatterns.forEach(([patternName, list]) => {
-      const tabBtn = document.createElement('div');
+      const tabBtn = document.createElement('button');
       tabBtn.textContent = (patternName === '2019 Pattern') ? '2019 Pattern (legacy)' : patternName;
       tabBtn.className = 'tag pattern-tab';
       tabBtn.style.cursor = 'pointer';
       tabBtn.style.fontWeight = '600';
-      tabBtn.onclick = () => renderPattern(patternName, list);
+      tabBtn.onclick = () => {
+        history.replaceState(null, '', getSeoUrl(currentYear, currentBranch, null) + '?pattern=' + patternName.split(' ')[0]);
+        renderPattern(patternName, list);
+      };
       tabContainer.appendChild(tabBtn);
     });
 
     if (availablePatterns.length > 0) {
-      const defaultPattern = availablePatterns.find(([name]) => name === '2024 Pattern') || availablePatterns[0];
+      const preferred = selectedPattern() || '2024';
+      const defaultPattern = availablePatterns.find(([name]) => name === preferred + ' Pattern') || availablePatterns[0];
       renderPattern(defaultPattern[0], defaultPattern[1]);
     }
   }
@@ -648,11 +659,8 @@ function buildSubjectTags(subjects, isGrouped = false) {
 // ── Subject selection ─────────────────────────────────────────────────────────
 async function selectSubject(subject, pattern) {
   if (!isRouting) {
-    if (currentYear === 'first') {
-      history.pushState(null, '', getSeoUrl(currentYear, 'FE', subject));
-    } else {
-      history.pushState(null, '', getSeoUrl(currentYear, currentBranch, subject));
-    }
+    const path = getSeoUrl(currentYear, currentYear === 'first' ? 'FE' : currentBranch, subject);
+    history.pushState(null, '', path + (pattern ? '?pattern=' + pattern : ''));
   }
 
   document.querySelectorAll('#subjectGrid .tag').forEach(t => {
@@ -671,8 +679,10 @@ async function selectSubject(subject, pattern) {
     }, 100); // small delay to allow DOM to render
   }
 
-  document.getElementById('fileStepLabel').textContent = `Papers for: ${subject}`;
-
+  allFiles = [];
+  document.getElementById('localSearch').value = '';
+  document.getElementById('dsaTableArea')?.replaceChildren();
+  document.getElementById('fileStepLabel').textContent = 'Papers for: ' + subject + (pattern ? ' · ' + pattern : '');
   const params = new URLSearchParams({ year: currentYear, subject });
   if (currentBranch && currentBranch !== 'FE') params.append('branch', currentBranch);
   if (pattern) params.append('pattern', pattern);
@@ -691,22 +701,10 @@ async function selectSubject(subject, pattern) {
       </div>
     `).join('');
 
-    const res = await fetch(`/api/files?${params}`);
-    let files = await res.json();
-
-    // Fallback: if no files found and we filtered by pattern, try without pattern filter
-    if ((!files || files.length === 0) && pattern) {
-      const fallbackParams = new URLSearchParams({ year: currentYear, subject });
-      if (currentBranch && currentBranch !== 'FE') fallbackParams.append('branch', currentBranch);
-      const fallbackRes = await fetch(`/api/files?${fallbackParams}`);
-      const fallbackFiles = await fallbackRes.json();
-      if (fallbackFiles && fallbackFiles.length > 0) {
-        files = fallbackFiles;
-      }
-    }
+    await loadPapers('fileGrid', params, files => {
 
     allFiles = files;
-    renderFileGrid(files, 'fileGrid');
+    filterLocal(document.getElementById('localSearch')?.value || '');
 
     // Render Year x Month table if DSA is selected
     const dsaArea = document.getElementById('dsaTableArea');
@@ -759,6 +757,7 @@ async function selectSubject(subject, pattern) {
         dsaArea.innerHTML = '';
       }
     }
+    });
   } catch (e) {
     document.getElementById('fileGrid').innerHTML = '<div class="empty-state">Failed to load files.</div>';
   }
@@ -948,12 +947,17 @@ window.handleViewSolutionEmpty = function(paperName) {
 
 // ── Local filter ──────────────────────────────────────────────────────────────
 function filterLocal(q) {
-  if (!q) { renderFileGrid(allFiles, 'fileGrid'); return; }
+  const more = document.querySelector('#fileGrid [data-more]');
+  const update = files => {
+    renderFileGrid(files, 'fileGrid');
+    if (more) document.getElementById('fileGrid').append(more);
+  };
+  if (!q) { update(allFiles); return; }
   const filtered = allFiles.filter(f =>
     f.originalName.toLowerCase().includes(q.toLowerCase()) ||
     f.subject.toLowerCase().includes(q.toLowerCase())
   );
-  renderFileGrid(filtered, 'fileGrid');
+  update(filtered);
 }
 
 // ── Global search / Autocomplete ───────────────────────────────────────────────
@@ -1007,13 +1011,8 @@ async function doGlobalSearch() {
       </div>
     `).join('');
 
-  try {
-    const res = await fetch(`/api/files?search=${encodeURIComponent(q)}`);
-    const files = await res.json();
-    renderFileGrid(files, 'searchGrid');
-  } catch (e) {
-    grid.innerHTML = '<div class="empty-state">Search failed. Try again.</div>';
-  }
+  await loadPapers('searchGrid', { search: q }, files => renderFileGrid(files, 'searchGrid'));
+
 }
 
 function clearSearch() {
@@ -1332,7 +1331,24 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('DOMContentLoaded', init);
 
 // ── Chatbot Logic ─────────────────────────────────────────────────────────────
-function toggleChat() {
+let chatLoading;
+async function toggleChat() {
+  if (!window.sendChatMessage) {
+    if (chatLoading) return;
+    const script = document.createElement('script');
+    script.src = '/js/chat.js?v=1';
+    chatLoading = true;
+    try {
+      await new Promise((resolve, reject) => {
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.append(script);
+      });
+    } catch {
+      alert('Chat could not load. Please retry.');
+      return;
+    } finally { chatLoading = false; }
+  }
   const chatWidget = document.getElementById('chatWidget');
   const chatBody = document.getElementById('chatBody');
   const badge = document.getElementById('chatUnreadBadge');
@@ -1345,118 +1361,6 @@ function toggleChat() {
   } else {
     chatBody.style.display = 'none';
     chatWidget.classList.remove('open');
-  }
-}
-
-function handleChatKeypress(event) {
-  if (event.key === 'Enter') {
-    sendChatMessage();
-  }
-}
-
-function sendQuickReply(text) {
-  const input = document.getElementById('chatInput');
-  if (input) {
-    input.value = text;
-    sendChatMessage();
-  }
-}
-
-function addMessageToChat(text, type) {
-  const messagesContainer = document.getElementById('chatMessages');
-  if (!messagesContainer) return;
-
-  // Hide quick replies after first user message
-  if (type === 'user') {
-    const chips = document.getElementById('chatQuickReplies');
-    if (chips) chips.style.display = 'none';
-  }
-
-  const msgDiv = document.createElement('div');
-  msgDiv.className = `chat-message ${type}-message`;
-
-  const now = new Date();
-  const timeStr = now.getHours() + ':' + now.getMinutes().toString().padStart(2, '0');
-
-  if (type === 'bot') {
-    msgDiv.innerHTML = `
-      <div class="bot-msg-avatar">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M12 2a3 3 0 0 1 3 3v6H9V5a3 3 0 0 1 3-3z"/></svg>
-      </div>
-      <div class="bot-msg-body">
-        <div class="message-content">${text}</div>
-        <div class="message-time">${timeStr}</div>
-      </div>
-    `;
-  } else {
-    msgDiv.innerHTML = `
-      <div class="message-content">${text}</div>
-      <div class="message-time">${timeStr}</div>
-    `;
-  }
-
-  messagesContainer.appendChild(msgDiv);
-  messagesContainer.scrollTop = messagesContainer.scrollHeight;
-}
-
-function showChatLoading() {
-  const messagesContainer = document.getElementById('chatMessages');
-  const loadingDiv = document.createElement('div');
-  loadingDiv.className = 'chat-loading';
-  loadingDiv.id = 'chatLoading';
-  loadingDiv.innerHTML = '<div class="chat-dot"></div><div class="chat-dot"></div><div class="chat-dot"></div>';
-  messagesContainer.appendChild(loadingDiv);
-  messagesContainer.scrollTop = messagesContainer.scrollHeight;
-}
-
-function hideChatLoading() {
-  const loadingDiv = document.getElementById('chatLoading');
-  if (loadingDiv) loadingDiv.remove();
-}
-
-async function sendChatMessage() {
-  const input = document.getElementById('chatInput');
-  const text = input.value.trim();
-  if (!text) return;
-
-  // 1. Add User Message
-  addMessageToChat(text, 'user');
-  input.value = '';
-  input.disabled = true;
-
-  // 2. Show Loading
-  showChatLoading();
-
-  // 3. Send to Backend
-  try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: text })
-    });
-
-    const data = await res.json();
-    hideChatLoading();
-
-    // 4. Add Bot Message
-    if (data.reply) {
-      addMessageToChat(data.reply, 'bot');
-      // Show unread badge if chat is closed
-      const chatBody = document.getElementById('chatBody');
-      const badge = document.getElementById('chatUnreadBadge');
-      if (chatBody && chatBody.style.display === 'none' && badge) {
-        badge.style.display = 'inline-flex';
-      }
-    } else {
-      addMessageToChat('Sorry, I am having trouble connecting right now.', 'bot');
-    }
-  } catch (e) {
-    console.error('Chat error:', e);
-    hideChatLoading();
-    addMessageToChat('Network error. Please try again.', 'bot');
-  } finally {
-    input.disabled = false;
-    input.focus();
   }
 }
 
@@ -1623,7 +1527,8 @@ function getYearDisplayName(year) {
 }
 
 function onYearCardClick(year) {
-  if (telegramPromoConfig && telegramPromoConfig.popupEnabled) {
+  if (telegramPromoConfig?.popupEnabled && !window.yearPromoShown) {
+    window.yearPromoShown = true;
     showYearTelegramModal(year);
   } else {
     selectYear(year);

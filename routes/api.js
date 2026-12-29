@@ -205,49 +205,45 @@ router.get('/config', async (req, res) => {
 });
 
 // GET /api/files
-router.get('/files', async (req, res) => {
+const { paperQuery, pageOffset } = require('../lib/papers');
+
+router.get('/subjects', async (req, res) => {
   try {
-    const { year, branch, subject, semester, search, pattern } = req.query;
-    const query = { contentType: 'regular' };
-    if (year) query.year = year;
-    if (branch) query.branch = branch;
-    if (subject) query.subject = subject;
-    if (semester) query.semester = semester;
-
-    if (search) {
-      const r = new RegExp(search, 'i');
-      query.$and = [
-        { $or: [{ originalName: r }, { subject: r }, { branch: r }] }
-      ];
-      if (pattern) {
-        if (pattern === '2024') {
-          query.$and.push({ $or: [{ pattern: '2024' }, { pattern: { $exists: false } }] });
-        } else {
-          query.$and.push({ pattern: pattern });
-        }
-      }
-    } else {
-      if (pattern) {
-        if (pattern === '2024') {
-          query.$or = [{ pattern: '2024' }, { pattern: { $exists: false } }];
-        } else {
-          query.pattern = pattern;
-        }
-      }
-    }
-
-    const files = await File.find(query).sort({ isPinned: -1, uploadDate: -1 });
-    if (!search) {
-      res.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=1800');
-    }
-    res.json(files);
+    const { year, branch } = req.query;
+    if (!year) return res.status(400).json({ error: 'Year required' });
+    const rows = await File.aggregate([
+      { $match: paperQuery({ year, branch }) },
+      { $group: { _id: { subject: '$subject', pattern: { $ifNull: ['$pattern', '2024'] } } } },
+      { $sort: { '_id.subject': 1 } }
+    ]);
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=300');
+    res.json(rows.map(row => row._id).filter(item => item.subject));
   } catch (error) {
-    console.error("[Files API Error]:", error);
-    res.status(500).json({ error: "Failed to retrieve files. The database might be warming up, please try again." });
+    res.status(error instanceof RangeError ? 400 : 500).json({ error: 'Could not load subjects' });
   }
 });
 
-// GET /api/preview/:id — Generate a blurred image preview of the first page
+router.get('/files', async (req, res) => {
+  try {
+    const query = paperQuery(req.query);
+    const cursor = File.find(query).sort({ isPinned: -1, uploadDate: -1, _id: -1 });
+    const paged = req.query.page !== undefined;
+    if (paged) {
+      cursor.select('originalName subject year branch semester pattern publicId downloadGate solutionUrl isPinned size uploadDate')
+        .skip(pageOffset(req.query.page)).limit(25);
+    }
+    const files = await cursor.lean();
+    if (!req.query.search) res.set('Cache-Control', 'public, max-age=0, s-maxage=300');
+    // Preserve the array contract for existing clients.
+    if (!paged) return res.json(files);
+    res.json({ items: files.slice(0, 24), hasMore: files.length > 24 });
+  } catch (error) {
+    if (error instanceof RangeError) return res.status(400).json({ error: error.message });
+    console.error('[Files API Error]', error);
+    res.status(500).json({ error: 'Could not load papers' });
+  }
+});
+
 router.get('/preview/:id', async (req, res) => {
   try {
     const file = await File.findById(req.params.id);

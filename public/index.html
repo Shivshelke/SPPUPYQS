@@ -29,10 +29,10 @@
   <link rel="manifest" href="/manifest.json" />
 
   <!-- Primary Meta Tags -->
-  <title>SPPU Previous Year Question Papers 2024 Pattern — Free PDF Download | SYNAPSE</title>
-  <meta name="title" content="SPPU Previous Year Question Papers 2024 Pattern — Free PDF Download | SYNAPSE">
+  <title>SPPU PYQ – Engineering Question Papers PDF | 2024 &amp; 2019 Pattern</title>
+  <meta name="title" content="SPPU PYQ – Engineering Question Papers PDF | 2024 &amp; 2019 Pattern">
   <meta name="description"
-    content="Download SPPU previous year question papers 2024 pattern for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
+    content="Download SPPU previous year question papers for 2024 and 2019 patterns for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
   <meta name="keywords"
     content="SPPU previous year question paper 2024 pattern, SPPU PYQ, SPPU Question Papers, SPPU Engineering PYQ, 2024 Pattern SPPU, Pune University Question Papers, SPPU Computer Engineering PYQ, SPPU IT PYQ, SPPU Mechanical PYQ, SYNAPSE SPPU, SPPU PYQs 2024 Pattern, SPPU insem pyq, SPPU endsem pyq, SPPU FE PYQ, SPPU SE IT PYQ, SPPU TE Computer PYQ, SPPU BE question papers, Pune University FE question papers, Pune University SE Mechanical PYQs, SPPU Civil Engineering PYQs">
   <meta name="author" content="SYNAPSE">
@@ -43,9 +43,9 @@
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://sppupyq.vercel.app/">
-  <meta property="og:title" content="SPPU Previous Year Question Papers 2024 Pattern — Free PDF Download | SYNAPSE">
+  <meta property="og:title" content="SPPU PYQ – Engineering Question Papers PDF | 2024 &amp; 2019 Pattern">
   <meta property="og:description"
-    content="Download SPPU previous year question papers 2024 pattern for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
+    content="Download SPPU previous year question papers for 2024 and 2019 patterns for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
   <meta property="og:image" content="https://sppupyq.vercel.app/assets/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -55,9 +55,9 @@
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image">
   <meta property="twitter:url" content="https://sppupyq.vercel.app/">
-  <meta property="twitter:title" content="SPPU Previous Year Question Papers 2024 Pattern — Free PDF Download | SYNAPSE">
+  <meta property="twitter:title" content="SPPU PYQ – Engineering Question Papers PDF | 2024 &amp; 2019 Pattern">
   <meta property="twitter:description"
-    content="Download SPPU previous year question papers 2024 pattern for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
+    content="Download SPPU previous year question papers for 2024 and 2019 patterns for FREE. Insem & Endsem PDFs for Computer, IT, Mechanical, Civil, ENTC, AIML & more. Updated 2024 & 2019 pattern papers — SYNAPSE.">
   <meta property="twitter:image" content="https://sppupyq.vercel.app/assets/og-image.png">
   <meta property="twitter:image:alt" content="SYNAPSE — SPPU Engineering Question Papers & Solutions (2024 Pattern)">
 
@@ -624,13 +624,10 @@
       <h1>SPPU <span class="accent">PYQ</span> Portal</h1>
       <p class="hero-sub">The most organized archive of previous year question papers for Pune University students.</p>
 
-      <div class="pattern-notice">
-        <span class="pattern-notice-icon">⚠️</span>
-        <span>PYQs available on this portal cover the latest <strong>2024 Pattern</strong> as well as <strong>2019 Pattern (legacy)</strong> for higher years.</span>
-      </div>
+      <p>First year · 2024 pattern &nbsp; | &nbsp; Higher years · 2024 and 2019 patterns</p>
 
       <div class="search-wrap" style="position:relative;">
-        <input id="globalSearch" type="text" placeholder="Search papers, subjects, branches…" autocomplete="off"
+        <input maxlength="200" id="globalSearch" type="text" placeholder="Search papers, subjects, branches…" autocomplete="off"
           aria-label="Search SPPU engineering papers, subjects, or branches"
           oninput="showSuggestions(this.value)" onfocus="showSuggestions(this.value)"
           onblur="setTimeout(()=>hideSuggestions(), 200)" />
@@ -665,7 +662,7 @@
         <h2>Search Results</h2>
         <button class="btn-ghost small" onclick="clearSearch()">← Back</button>
       </div>
-      <div class="file-grid" id="searchGrid"></div>
+      <div class="file-grid" aria-live="polite" id="searchGrid"></div>
     </div>
   </section>
 
@@ -673,7 +670,7 @@
   <section id="years" class="section">
     <div class="container">
       <div class="section-header">
-        <h2>Browse by Year <span class="pattern-badge">2024 Pattern</span></h2>
+        <h2>Browse by Year</h2>
         <p>Select your year to explore branches and subjects:
           <a href="/first-year-fe-engineering" onclick="event.preventDefault(); onYearCardClick('first');"
             style="margin-right: 12px; text-decoration: underline; color: var(--accent); font-weight: 500;">1st Year
@@ -765,10 +762,10 @@
       <div id="fileStep" style="display:none">
         <div class="file-list-header">
           <p class="step-hint" id="fileStepLabel">Papers available</p>
-          <input type="text" id="localSearch" placeholder="Filter files…" aria-label="Filter papers list" oninput="filterLocal(this.value)" />
+          <input type="text" id="localSearch" placeholder="Filter loaded papers…" aria-label="Filter loaded papers" oninput="filterLocal(this.value)" />
         </div>
         <div id="dsaTableArea" style="margin-bottom: 1.5rem; overflow-x: auto;"></div>
-        <div class="file-grid" id="fileGrid"></div>
+        <div class="file-grid" aria-live="polite" id="fileGrid"></div>
       </div>
     </div>
   </section>
@@ -1121,7 +1118,7 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M12 2a3 3 0 0 1 3 3v6H9V5a3 3 0 0 1 3-3z"/></svg>
           </div>
           <div class="bot-msg-body">
-            <div class="message-content">Hey! 👋 I'm <b>SYNAPSE Assistant</b>.<br>I have live access to <b>569+ SPPU papers</b>, 2024 & 2019 patterns, 📌 pinned papers, passing rules, and solved marketplace notes. How can I help you?</div>
+            <div class="message-content">Hey! 👋 I'm <b>SYNAPSE Assistant</b>.<br>I have live access to <b id="chatPaperCount">SPPU papers</b>, 2024 & 2019 patterns, 📌 pinned papers, passing rules, and solved marketplace notes. How can I help you?</div>
             <div class="message-time">Just now</div>
           </div>
         </div>
@@ -1295,7 +1292,8 @@
     </div>
   </div>
 
-  <script src="/js/main.js?v=9" defer></script>
+  <script src="/js/catalog.js?v=1" defer></script>
+  <script src="/js/main.js?v=10" defer></script>
   <script src="/js/ai-explain.js?v=2" defer></script>
 </body>
 
