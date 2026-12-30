@@ -279,6 +279,8 @@ async function handleUrlRouting() {
 
   try {
     const path = window.location.pathname.substring(1);
+    const initialSubject = document.querySelector('meta[name="catalogue-subject"]')?.content;
+    const serverSubject = initialSubject && new URL(document.querySelector('link[rel="canonical"]').href).pathname === location.pathname ? initialSubject : null;
     if (!path) {
       isRouting = false;
       return;
@@ -312,7 +314,7 @@ async function handleUrlRouting() {
 
       if (year === 'first' || branchSlug === 'fe') {
         if (subjectSlug) {
-          let resolvedSubject = CONFIG.first?.subjects?.find(s => slugify(s) === subjectSlug);
+          let resolvedSubject = serverSubject || CONFIG.first?.subjects?.find(s => slugify(s) === subjectSlug);
           if (!resolvedSubject) {
             try {
               const files = await subjectList({ year: 'first' });
@@ -323,7 +325,7 @@ async function handleUrlRouting() {
           await selectSubject(resolvedSubject || decodeURIComponent(subjectSlug), selectedPattern());
         }
       } else if (branchSlug) {
-        const resolvedBranch = CONFIG[year]?.branches?.find(b => slugify(b) === branchSlug) || decodeURIComponent(branchSlug);
+        const resolvedBranch = CONFIG[year]?.branches?.find(b => slugify(b).replace(/-engineering$/, '') === branchSlug) || decodeURIComponent(branchSlug);
         await selectBranch(resolvedBranch, CONFIG[year] || {});
 
         if (subjectSlug) {
@@ -347,7 +349,7 @@ async function handleUrlRouting() {
             ];
           }
 
-          resolvedSubject = flatConfigSubjects.find(s => slugify(s) === subjectSlug);
+          resolvedSubject = serverSubject || flatConfigSubjects.find(s => slugify(s) === subjectSlug);
 
           if (!resolvedSubject) {
             try {

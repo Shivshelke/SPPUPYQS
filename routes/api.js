@@ -121,7 +121,9 @@ router.post('/verify-gate/:id', async (req, res) => {
 // GET /api/download/:id — direct high-speed CDN download (Zero Vercel Bandwidth & Zero CPU)
 router.get('/download/:id', async (req, res) => {
   try {
-    const file = await File.findById(req.params.id);
+    if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(404);
+    const file = await File.findById(req.params.id)
+      .select('url originalName publicId subject downloadGate').lean();
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
     // 1. Strict Download Gate Security Check (WhatsApp / Telegram unlock)
@@ -157,14 +159,16 @@ router.get('/download/:id', async (req, res) => {
     return res.redirect(302, downloadUrl);
   } catch (e) {
     console.error('Download error:', e);
-    res.status(500).json({ error: 'Server error.' });
+    res.status(503).set({ 'Retry-After': '60', 'Cache-Control': 'no-store' }).json({ error: 'File temporarily unavailable.' });
   }
 });
 
 // GET /api/view/:id — view PDF inline directly from CDN
 router.get('/view/:id', async (req, res) => {
   try {
-    const file = await File.findById(req.params.id);
+    if (!/^[a-f0-9]{24}$/i.test(req.params.id)) return res.sendStatus(404);
+    const file = await File.findById(req.params.id)
+      .select('url originalName publicId subject downloadGate').lean();
     if (!file || !file.url) return res.status(404).json({ error: 'File not found.' });
 
     // Strict Download Gate Security Check
@@ -197,7 +201,7 @@ router.get('/view/:id', async (req, res) => {
     return res.redirect(302, file.url);
   } catch (e) {
     console.error('View error:', e);
-    res.status(500).json({ error: 'Server error.' });
+    res.status(503).set({ 'Retry-After': '60', 'Cache-Control': 'no-store' }).json({ error: 'File temporarily unavailable.' });
   }
 });
 
