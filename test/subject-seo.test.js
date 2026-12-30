@@ -36,3 +36,25 @@ test('empty subjects and special characters produce valid JSON-LD', () => {
   assert.ok(graph(html).some(node => node.mainEntity?.numberOfItems === 0));
   assert.ok(html.includes('&lt;/script&gt;'));
 });
+
+test('revision files are separate from exam counts', () => {
+  const html = subjectContent(template, { ...page, files: [{_id:'1',originalName:'Endsem revision.pdf'}] });
+  assert.match(html, /0 Insem and 0 Endsem/);
+  assert.match(html, /Revision resources/);
+});
+
+const { guides, renderGuide } = require('../lib/study-guides');
+for (const guide of guides) {
+  test(guide.old + ' has a distinct canonical practice guide', () => {
+    const source = fs.readFileSync('public/articles.html','utf8');
+    const html = renderGuide(source, guide, page.base);
+    const url = page.base + '/guides/' + guide.slug;
+    assert.ok(html.includes('rel="canonical" href="' + url + '"'));
+    assert.equal((html.match(/<article /g) || []).length, 4);
+    assert.match(html, /No verified SPPU/);
+    assert.ok(html.includes('<h1>' + guide.name + ' Practice Questions</h1>'));
+    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(schema.url, url);
+    assert.equal(schema['@type'], 'LearningResource');
+  });
+}

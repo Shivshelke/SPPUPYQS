@@ -422,6 +422,17 @@ app.get('/ads.txt', (req, res) => {
   res.send('google.com, pub-6906861946957043, DIRECT, f08c47fec0942fa0');
 });
 
+const { guides, renderGuide } = require('./lib/study-guides');
+for (const guide of guides) {
+  const route = '/guides/' + guide.slug;
+  app.get(guide.old, (req, res) => res.redirect(301, route));
+  app.get(route, (req, res) => {
+    const template = fs.readFileSync(path.join(__dirname, 'public', 'articles.html'), 'utf8');
+    res.set('Cache-Control', 'public, max-age=0, s-maxage=3600')
+      .type('html').send(renderGuide(template, guide, getSiteBaseUrl(req)));
+  });
+}
+
 app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
   try {
     const base = getSiteBaseUrl(req);
@@ -430,6 +441,7 @@ app.get('/sitemap.xml', ensureDbConnected, async (req, res) => {
     urls.add(`${base}/`);
     urls.add(`${base}/marketplace.html`);
     urls.add(`${base}/articles.html`);
+    for (const guide of guides) urls.add(base + '/guides/' + guide.slug);
     urls.add(`${base}/about.html`);
     urls.add(`${base}/contact.html`);
     urls.add(`${base}/sppu-pyq-drive-2024-pattern`);
@@ -700,10 +712,18 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       html = subjectContent(html, { base, path: getSeoUrl(year, resolvedBranch, resolvedSubject),
         subject: formattedSubject, course, files, related, parent });
       const patterns = [...new Set(files.map(file => file.pattern || '2024'))].sort().reverse();
-      const count = files.length + (files.length === 1 ? ' paper' : ' papers');
-      title = escape(`${formattedSubject} SPPU PYQ | ${course} | SYNAPSE`);
-      description = escape(`Browse ${formattedSubject} question papers for SPPU ${course}. ` +
-        (files.length ? `${count} available · ${patterns.join(' and ')} syllabus. Preview PDFs and filter by exam or solutions.` : 'Check back for new uploads.'));
+      const key = slugify(formattedSubject);
+      const name = formattedSubject + (key === 'engineering-mathematics-ii' ? ' (M2)' :
+        key === 'universal-human-values' ? ' (UHV)' : '');
+      const pattern = patterns.length ? patterns.join(' & ') + ' Pattern' : course;
+      title = escape(`SPPU ${name} PYQ PDF | ${pattern} | ${course}`);
+      const detail = files.some(f => String(f._id) === '69cbe21bcd1d8199ce395a6e')
+        ? 'Review BSC-151-BES questions on integration and differential equations.'
+        : files.some(f => String(f._id) === '6aecb84f776326153c68e377')
+          ? 'Review OE-204-DB questions on digital payments, IoT and mobile marketing.'
+          : 'Compare exam sessions and preview available PDFs.';
+      description = escape(`SPPU ${name} previous year question papers for ${course}. ` +
+        (files.length ? `${pattern}. ${detail}` : 'Check back for new uploads.'));
       html = html.replace(/<p class="hero-sub">[^<]*<\/p>/, () => `<p class="hero-sub">${description}</p>`);
     }
 
