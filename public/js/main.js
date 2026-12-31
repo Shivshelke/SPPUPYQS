@@ -1768,7 +1768,7 @@ async function loadReviews() {
   if (!container) return;
 
   try {
-    const res = await fetch('/api/reviews');
+    const res = await fetch('/api/reviews', { priority: 'low' });
     const data = await res.json();
     const reviews = data.reviews || [];
     const stats = data.stats || { totalReviews: 0, averageRating: 5.0 };

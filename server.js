@@ -171,23 +171,16 @@ async function generateSeoDirectory(subset) {
         const branchUrl = getSeoUrl(yearKey, brKey, null);
 
         directoryHtml += `
-        <details style="border: none; margin-bottom: 0.5rem;" class="directory-branch-details">
-          <summary style="display: inline-flex; align-items: center; gap: 6px; background: rgba(99, 102, 241, 0.1); color: var(--accent); padding: 0.4rem 0.8rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.6rem; cursor: pointer; list-style: none; outline: none; user-select: none; width: max-content;" class="directory-branch-link">
+        <details class="directory-branch-details">
+          <summary class="directory-branch-link">
             <span style="font-size: 0.95rem;">📁</span> SPPU ${escapeHtml(brKey)} <span class="details-arrow">▼</span>
           </summary>
-          <ul style="list-style: none; padding: 0 0 0.5rem 0.5rem; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; border-left: 1px solid var(--border); margin-left: 0.8rem; animation: slideFadeDown 0.25s ease-out;">
+          <ul>
 `;
 
         Array.from(subjectsSet).sort().forEach(sub => {
           const subUrl = getSeoUrl(yearKey, brKey, sub);
-          directoryHtml += `
-            <li style="margin: 0; padding: 0;">
-              <a href="${subUrl}" style="display: flex; align-items: flex-start; gap: 8px; color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; padding: 0.2rem 0.4rem; border-radius: 4px;" class="directory-subject-link">
-                <span style="opacity: 0.6; margin-top: 2px;">📄</span>
-                <span style="line-height: 1.4;">${escapeHtml(sub)}</span>
-              </a>
-            </li>
-`;
+          directoryHtml += `<li><a href="${subUrl}" class="directory-subject-link"><span>📄</span><span>${escapeHtml(sub)}</span></a></li>`;
         });
 
         directoryHtml += `

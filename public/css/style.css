@@ -4,7 +4,8 @@
 
 @font-face {
   font-family: 'Fredoka';
-  src: url('/fonts/Fredoka-Variable.ttf') format('truetype');
+  src: url('/fonts/Fredoka-Variable.woff2') format('woff2'),
+       url('/fonts/Fredoka-Variable.ttf') format('truetype');
   font-weight: 300 700;
   font-style: normal;
   font-display: swap;
@@ -12,7 +13,8 @@
 
 @font-face {
   font-family: 'Lexend';
-  src: url('/fonts/Lexend-Variable.ttf') format('truetype');
+  src: url('/fonts/Lexend-Variable.woff2') format('woff2'),
+       url('/fonts/Lexend-Variable.ttf') format('truetype');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -3377,3 +3379,12 @@ a {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Shared catalogue styles, emitted once for all subjects. */
+.seo-directory-section .directory-branch-details { border: none; margin-bottom: 0.5rem; }
+.seo-directory-section .directory-branch-link { display: inline-flex; align-items: center; gap: 6px; background: rgba(99, 102, 241, 0.1); color: var(--accent); padding: 0.4rem 0.8rem; border-radius: 8px; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.6rem; cursor: pointer; list-style: none; outline: none; user-select: none; width: max-content; }
+.seo-directory-section .directory-branch-details > ul { list-style: none; padding: 0 0 0.5rem 0.5rem; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; border-left: 1px solid var(--border); margin-left: 0.8rem; animation: slideFadeDown 0.25s ease-out; }
+.seo-directory-section .directory-branch-details > ul > li { margin: 0; padding: 0; }
+.seo-directory-section .directory-subject-link { display: flex; align-items: flex-start; gap: 8px; color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; padding: 0.2rem 0.4rem; border-radius: 4px; }
+.seo-directory-section .directory-subject-link > span:first-child { opacity: 0.6; margin-top: 2px; }
+.seo-directory-section .directory-subject-link > span:last-child { line-height: 1.4; }
