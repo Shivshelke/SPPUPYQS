@@ -83,6 +83,7 @@ app.use(session({
 // ── SEO Directory & Dynamic Injections Helper ─────────────────────────────────
 const fs = require('fs');
 
+const { relatedSubjects, paperNote } = require('./lib/catalogue-discovery');
 const { subjectContent, escapeHtml, jsonLd } = require('./lib/subject-seo');
 
 // Keep deployment aliases on the same canonical origin.
@@ -108,7 +109,7 @@ async function resolveBranchAndSubject(year, branchSlug, subjectSlug) {
   const dbSubjects = [...new Set(rows.map(f => f.subject).filter(Boolean))];
   const files = subjectSlug ? rows.filter(f =>
     getSeoUrl(year, f.branch, f.subject) === branchPath + '/' + subjectSlug) : rows;
-  return { resolvedBranch, dbSubjects, files, resolvedSubject: subjectSlug ? files[0]?.subject || subjectSlug : null };
+  return { rows, resolvedBranch, dbSubjects, files, resolvedSubject: subjectSlug ? files[0]?.subject || subjectSlug : null };
 }
 
 let _seoDirectoryCache = { html: null, ts: 0 };
@@ -595,39 +596,21 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
   }
   const { resolvedBranch, resolvedSubject, dbSubjects, files } = catalogue;
 
-  const is2019 = (subjectSlug && subjectSlug.includes('2019')) || (resolvedSubject && resolvedSubject.includes('2019'));
-  const patternLabel = is2019 ? '2019 Pattern (legacy)' : '2024 Pattern';
 
-  // Check for specific striking-distance subject abbreviations
-  const isDsa = /data\s*structures?|dsa/i.test(resolvedSubject || '') || /data-structures?|dsa/i.test(subjectSlug || '');
-  const isDeld = /deld|digital\s*electronics.*logic\s*design/i.test(resolvedSubject || '') || /deld|digital-electronics.*logic-design/i.test(subjectSlug || '');
-  const isM2 = /engineering\s*mathematics.*(?:ii|2)\b|m2|m-2/i.test(resolvedSubject || '') || /engineering-mathematics.*(?:ii|2)\b|m2|m-2/i.test(subjectSlug || '');
-
-  let title = `SPPU PYQ ${patternLabel} — Pune University Engineering Question Papers | SYNAPSE`;
-  let description = `Download SPPU Engineering Previous Year Question Papers (PYQs) for ${patternLabel}. Free access to all branches: Computer, IT, Mechanical, Civil, E&TC, and more.`;
-
+  let title, description;
   const formattedYear = year.charAt(0).toUpperCase() + year.slice(1);
   const formattedBranch = resolvedBranch || '';
   const formattedSubject = resolvedSubject || '';
 
-  if (isDsa) {
-    title = `Data Structures and Algorithms (DSA) – SPPU PYQ ${patternLabel} | SYNAPSE`;
-    description = `Download SPPU Data Structures and Algorithms (DSA) question papers for ${patternLabel} in PDF format. Free Insem & Endsem previous year question papers with solutions.`;
-  } else if (isDeld) {
-    title = `Digital Electronics & Logic Design (DELD) – SPPU PYQ ${patternLabel} | SYNAPSE`;
-    description = `Download SPPU Digital Electronics & Logic Design (DELD) question papers for engineering students. Free Insem & Endsem ${patternLabel} PYQ PDFs for Computer & AIML.`;
-  } else if (isM2) {
-    title = `Engineering Mathematics II (M2) – SPPU PYQ ${patternLabel} | SYNAPSE`;
-    description = `Download SPPU Engineering Mathematics II (M2) previous year question papers (PYQs) for ${patternLabel}. Free Insem and Endsem FE PDF downloads on SYNAPSE.`;
-  } else if (resolvedSubject) {
-    title = `${formattedSubject} SPPU PYQ ${patternLabel} (Insem & Endsem) | ${formattedBranch || 'First Year'} — SYNAPSE`;
-    description = `Download Savitribai Phule Pune University (SPPU) Insem & Endsem previous year question papers (PYQs) for ${formattedSubject} (${formattedBranch || 'First Year'}). Free PDF downloads for ${patternLabel}.`;
-  } else if (resolvedBranch) {
-    title = `${formattedBranch} (${formattedYear} Year) SPPU Engineering PYQs (Insem & Endsem) — SYNAPSE`;
-    description = `Access Savitribai Phule Pune University (SPPU) Engineering ${formattedBranch} branch previous year question papers (PYQs) for Insem & Endsem exams.`;
-  } else if (year) {
-    title = `${formattedYear} Year SPPU Engineering PYQs (Insem & Endsem) — SYNAPSE`;
-    description = `Browse Savitribai Phule Pune University (SPPU) Engineering previous year question papers (PYQs) for ${formattedYear} Year Insem & Endsem exams.`;
+  if (!subjectSlug) {
+    const level = year === 'fourth' ? 'Final' : formattedYear;
+    const branch = year === 'first' ? 'Engineering (FE)' : formattedBranch || 'Engineering';
+    const course = level + ' Year ' + branch;
+    const patterns = [...new Set(files.map(f => f.pattern || '2024'))].sort().reverse();
+    const suffix = patterns.length ? ' | ' + patterns.join(' & ') + ' Pattern' : '';
+    title = escapeHtml('SPPU ' + course + ' Question Papers' + suffix);
+    description = escapeHtml('Browse SPPU ' + course + ' previous year question papers by subject. ' +
+      (patterns.length ? patterns.join(' and ') + ' pattern resources across ' + dbSubjects.length + ' subjects.' : 'Check back for new uploads.'));
   }
 
   // Construct Breadcrumbs
@@ -706,11 +689,11 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
       const escape = escapeHtml;
       const course = year === 'first' ? 'First Year' : [formattedYear + ' Year', formattedBranch].filter(Boolean).join(' · ');
       const parent = getSeoUrl(year, resolvedBranch, null);
-      const related = dbSubjects.filter(name => name && name !== resolvedSubject)
-        .sort().slice(0, 4).map(name => ({ name, path: getSeoUrl(year, resolvedBranch, name) }));
+      const related = relatedSubjects(catalogue.rows, canonicalPath, files);
+      const note = paperNote(files);
       html = html.replace('<head>', () => '<head><meta name="catalogue-subject" content="' + escape(formattedSubject) + '">');
       html = subjectContent(html, { base, path: getSeoUrl(year, resolvedBranch, resolvedSubject),
-        subject: formattedSubject, course, files, related, parent });
+        subject: formattedSubject, course, files, related, parent, note });
       const patterns = [...new Set(files.map(file => file.pattern || '2024'))].sort().reverse();
       const key = slugify(formattedSubject);
       const name = formattedSubject + (key === 'engineering-mathematics-ii' ? ' (M2)' :
@@ -721,7 +704,7 @@ app.get('/:yearSlug/:subjectSlug?', ensureDbConnected, async (req, res, next) =>
         ? 'Review BSC-151-BES questions on integration and differential equations.'
         : files.some(f => String(f._id) === '6aecb84f776326153c68e377')
           ? 'Review OE-204-DB questions on digital payments, IoT and mobile marketing.'
-          : 'Compare exam sessions and preview available PDFs.';
+          : note?.summary || 'Compare exam sessions and preview available PDFs.';
       description = escape(`SPPU ${name} previous year question papers for ${course}. ` +
         (files.length ? `${pattern}. ${detail}` : 'Check back for new uploads.'));
       html = html.replace(/<p class="hero-sub">[^<]*<\/p>/, () => `<p class="hero-sub">${description}</p>`);

@@ -58,3 +58,28 @@ for (const guide of guides) {
     assert.equal(schema['@type'], 'LearningResource');
   });
 }
+
+const { relatedSubjects, paperNote } = require('../lib/catalogue-discovery');
+test('related links prefer matching syllabus and semester, exclude self and duplicates', () => {
+  const rows = ['A','B','C','D','E','F','F'].map((subject,i) => ({
+    year:'second', branch:'IT', subject, pattern:i === 0 ? '2019' : '2024', semester:i === 2 || i >= 5 ? '3' : '4'
+  }));
+  const links = relatedSubjects(rows, '/second-year-it-engineering/c', [rows[2]]);
+  assert.deepEqual(links.map(l => l.name), ['F','D','E','B']);
+});
+
+test('verified exam details appear in both the FAQ and structured data only for the reviewed paper', () => {
+  const files = [{_id:'6aecb999508d104d9a0181ad', originalName:'Wine Technology.pdf'}];
+  const note = paperNote(files);
+  assert.equal(paperNote([{_id:'other'}]), undefined);
+  const html = subjectContent(template, {...page, subject:'Wine Technology', files, note});
+  assert.ok(html.includes('<p>' + note.answer + '</p>'));
+  assert.ok(graph(html).find(n => n['@type'] === 'FAQPage').mainEntity.some(q => q.acceptedAnswer.text === note.answer));
+});
+
+test('important questions and microprocessor papers have distinct resource types', () => {
+  const files = ['Imp Question for M2.pdf','Microprocessors Endsem.pdf'].map((originalName,_id) => ({originalName,_id}));
+  const html = subjectContent(template, {...page, files});
+  const list = graph(html).find(n => n['@type'] === 'CollectionPage').mainEntity;
+  assert.deepEqual(list.itemListElement.map(i => i.item.learningResourceType), ['Study guide','Question paper']);
+});
